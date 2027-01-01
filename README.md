@@ -18,9 +18,9 @@ Real orders and accounts need the full version below.
 | **Admin overview** | **Order page** |
 | ![Admin overview](docs/shots/admin.webp) | ![Order page](docs/shots/order.webp) |
 
-**Every herb and every recipe has its own 3D story.** Scroll, and the camera follows a trail of powder from one station to the next: the drying tray, the stone mortar, the sieve, the pan, the glass. Rotis puff up, face packs dry and crack, and henna leaves the hair red-brown.
+**Every herb and every recipe has its own 3D story.** Scroll, and the camera follows a trail of powder from one station to the next: the drying tray, the stone mortar, the sieve, the pan, the glass. At the end, someone uses it. They drink the golden milk, eat the roti, rub the henna in or brush on the face pack, and you can see how they like it. The people are drawn by the same small program. They are not photos, and the text never promises a cure.
 
-![Beetroot slices drying on a bamboo tray, turmeric falling through a sieve, and golden milk being strained into a glass](docs/shots/mix.webp)
+![Turmeric falling through a sieve, a woman drinking golden milk with her eyes closed, and the same woman smiling with henna-red hair](docs/shots/mix.webp)
 
 > This is a demo. The shop, orders and payments are not real. The product pictures were made with Google Gemini.
 
@@ -82,10 +82,10 @@ If your database has a password, copy `includes/config.local.example.php` to `in
 
 ## Test it
 
-With a freshly imported database, run `node tests/shop-test.mjs http://localhost/cleanherbs/`. The 37 tests use the shop like real visitors: ordering, cancelling, two people racing for the last pack, forged forms, fake pictures, broken links, and the title and description of every page. Use a fresh database each time, because the tests reach the hourly limits.
+With a freshly imported database, run `node tests/shop-test.mjs http://localhost/cleanherbs/`. The 38 tests use the shop like real visitors: ordering, cancelling, two people racing for the last pack, forged forms, fake pictures, broken links, and the title and description of every page. Use a fresh database each time, because the tests reach the hourly limits.
 
 ## How it is made
 
-Plain PHP 8.1 or newer with PDO, MySQL, and hand-written CSS and JavaScript. There is no framework and nothing to build. The fonts, [Mukta](https://fonts.google.com/specimen/Mukta) and [Rozha One](https://fonts.google.com/specimen/Rozha+One), are stored in `assets/fonts` under the SIL Open Font License, so no page waits for another company. The powder burst is `assets/js/burst.js`, the 3D stories are `assets/js/mix.js` and the powder heap is `assets/js/heap.js`. All three are small files with no 3D library. A scene has a top speed, so a hard scroll never makes it race. The herb stories are in `includes/making.php` and the recipes in `includes/recipes.php`. The burst waits for the first picture, and the scenes load once the page is quiet. Both pause when they are off screen. Devices that cannot show them get a still picture and a normal list of steps. `tools/make-preview.mjs` makes the GitHub preview from the running shop, with the test checkout and the admin demo. It compares 461 demo pages and actions with the real shop, and stops if one of them differs.
+Plain PHP 8.1 or newer with PDO, MySQL, and hand-written CSS and JavaScript. There is no framework and nothing to build. The fonts, [Mukta](https://fonts.google.com/specimen/Mukta) and [Rozha One](https://fonts.google.com/specimen/Rozha+One), are stored in `assets/fonts` under the SIL Open Font License, so no page waits for another company. The powder burst is `assets/js/burst.js`, the 3D stories are `assets/js/mix.js` and the powder heap is `assets/js/heap.js`. All three are small files with no 3D library. A scene has a top speed, so a hard scroll never makes it race. The person at the end is a second small program that loads while you watch the first steps. The herb stories are in `includes/making.php` and the recipes in `includes/recipes.php`. The burst waits for the first picture, and the scenes load once the page is quiet. Both pause when they are off screen. Devices that cannot show them get a still picture and a normal list of steps. `tools/make-preview.mjs` makes the GitHub preview from the running shop, with the test checkout and the admin demo. It compares 461 demo pages and actions with the real shop, and stops if one of them differs.
 
 The first version was made in November 2025. It was rebuilt in January 2027 with AI coding tools.

@@ -231,14 +231,22 @@ test('the 3D mixing scene has everything it needs, and the steps are still norma
     const html = (await stranger.open(page)).text, mix = read(html);
     assert.equal((await stranger.open(mix.file)).code, 200);
     assert.ok(code.includes(`\n  ${mix.kind}: [`) && code.includes(` ${mix.kind}: '`), page + ' has no story');
-    assert.equal(mix.steps, 4, page);
+    assert.equal(mix.steps, page === 'index.php' ? 4 : 5, page);
+    for (const scene of mix.scenes) assert.ok(['she', 'he'].includes(scene.who), page + ' ends without a person');
     assert.equal((html.match(/data-steps="(short|full)"/g) ?? []).length, page === 'index.php' ? 0 : 2, page + ' buttons');
     assert.equal(mix.scenes.length, page === 'index.php' ? 4 : 1);
-    if (mix.kind === 'make') assert.ok(code.includes(`'${mix.scenes[0].piece}'`) && ['glass', 'bowl'].includes(mix.scenes[0].use), page + ' does not know what to draw');
+    if (mix.kind === 'make') assert.ok(code.includes(`'${mix.scenes[0].piece}'`) && ['glass', 'bowl'].includes(mix.scenes[0].use) && ['drink', 'hair', 'face'].includes(mix.scenes[0].act), page + ' does not know what to draw');
     for (const scene of mix.scenes) for (const key of ['base', 'done', 'deep', 'powder', 'ink', 'field', ...(mix.kind === 'make' ? ['fresh', 'dried'] : [])]) assert.match(scene[key], /^#[0-9a-f]{6}$/i, page + ' ' + key);
   }
   assert.ok(!(await stranger.open('product.php?herb=' + (await stranger.open('shop.php')).text.match(/data-slug="(test-[\w-]+)"/)[1])).text.includes('data-mix'), 'a herb added by the admin has no story, and its page still works');
   assert.ok(!/https?:\/\/|eval\(|new Function/.test(code), 'the scene must not load or run anything from outside');
+});
+
+test('the stories show how it feels, and never promise a cure', async () => {
+  for (const page of ['shop.php', 'recipes.php']) for (const [link] of new Set([...(await stranger.open(page)).text.matchAll(/(?:product\.php\?herb|recipe\.php\?make)=[\w-]+/g)].map((m) => m[0])).entries()) {
+    const steps = (await stranger.open(link)).text.match(/class="mix-steps">([\s\S]*?)<\/ol>/)?.[1] ?? '';
+    assert.doesNotMatch(steps, /cure|heal|treat|disease|hair (fall|loss|growth)|grows? (your )?hair|fairer|whiten|lighten|immunity|detox|weight loss/i, link);
+  }
 });
 
 test('a scene never plays faster than half a step a second, however hard you scroll', async () => {

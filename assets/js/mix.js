@@ -9,28 +9,30 @@
    mint: lime and mint arrive   stop: where the camera is, 0 bowl, 1 board, 2 tawa   pin: 0 away, 1 on the dough, 2 rolled, 3 gone
    cook: brown spots underneath   flip: turned over   puff: fills with air
    The second vessel: fill2, spoon2 and spin2 are its own level, spoon and swirl. strain: the strainer arrives   flow: the drink pours in   flame: the gas ring   spice: whole spices
-   At the end: coat: paste goes on   rinse: water takes it off   brush: 0 away, 1 on the plate
+   The person: lift: the hand comes up   sip   drunk: how much is gone   bite: how much roti is left   chew   hands: in the hair   brush: on the face   coat: the paste goes on   dry   rinse: water takes it off   shine   joy: from tired to a wide smile   warm: rosy cheeks and a soft light
    From plant to powder: laid: pieces fall on the tray   dry   pestle: arrives   grind   sieve: arrives   rain: powder falls   pile: the heap grows */
-const START = { fill: .04, drop: 0, mix: 0, spin: 0, twist: 0, spoon: 0, foam: 0, steam: 0, ice: 0, dome: 0, mint: 0, stop: 0, pin: 0, cook: 0, flip: 0, puff: 0, fill2: .03, spoon2: 0, spin2: 0, strain: 0, flow: 0, flame: 0, spice: 0, coat: 0, rinse: 0, brush: 0, laid: 0, dry: 0, pestle: 0, grind: 0, sieve: 0, rain: 0, pile: 0 };
+const START = { fill: .04, drop: 0, mix: 0, spin: 0, twist: 0, spoon: 0, foam: 0, steam: 0, ice: 0, dome: 0, mint: 0, stop: 0, pin: 0, cook: 0, flip: 0, puff: 0, fill2: .03, spoon2: 0, spin2: 0, strain: 0, flow: 0, flame: 0, spice: 0, coat: 0, rinse: 0, brush: 0, lift: 0, sip: 0, drunk: 0, bite: 1, chew: 0, hands: 0, shine: 0, joy: 0, warm: 0, laid: 0, dry: 0, pestle: 0, grind: 0, sieve: 0, rain: 0, pile: 0 };
 // Most recipes begin in a pan or a bowl: the powder goes in and is stirred until the colour is even.
 const PAN_STORY = [[0, { flame: 1, fill: .05 }], [.1, {}], [.5, { fill: .72 }], [.62, { spice: 1 }], [.95, { steam: .7, spoon: 0 }], [1.15, { spoon: 1 }], [1.35, { spoon: 2, drop: .8 }], [1.5, { spoon: 3, drop: 1, twist: 1.5 }], [1.62, { spoon: 4, spin: .7, twist: 3 }], [1.92, { mix: 1, twist: 6, spin: .6 }], [2.02, { spoon: 5, spin: .1, flame: 0 }], [2.08, {}]];
 const BOWL_STORY = [[0, { fill: .62 }], [.12, { spoon: 1 }], [.35, { spoon: 2, drop: 1 }], [.5, { spoon: 3, twist: 1 }], [.65, { spoon: 4, spin: .55, twist: 3 }], [1, { mix: .8, twist: 6, spin: .5 }]];
 const INTO_GLASS = (from, fill = .74) => [[from + .4, { stop: 1, steam: 0 }], [from + .5, { strain: 1 }], [from + .54, { flow: 1 }], [from + .86, { fill2: fill, steam: .4 }], [from + .89, { flow: 0 }]];
-const ON_HAIR = (from) => [[from + .4, { stop: 1 }], [from + .95, { coat: 1 }]];
+// The person takes the glass, drinks, and feels good. stop is the station where they wait.
+const DRINKS = (from, stop) => [[from + .34, { stop }], [from + .46, { lift: 1 }], [from + .53, { sip: 1 }], [from + .74, { drunk: 1 }], [from + .8, { sip: 0, warm: .8 }], [from + .9, { lift: 0, joy: .7 }], [from + .97, { joy: 1, warm: 1 }]];
 const STORIES = {
-  hot: [...PAN_STORY, ...INTO_GLASS(2.08), [3.1, { strain: 0 }], [3.18, { spoon2: 1 }], [3.34, { spoon2: 2 }], [3.48, { spoon2: 3 }], [3.58, { spoon2: 4, spin2: .6 }], [3.78, { foam: .8 }], [3.9, { spoon2: 5, spin2: .05, foam: 1, steam: 1 }]],
-  iced: [...PAN_STORY, ...INTO_GLASS(2.08, .66), [3.1, { strain: 0, steam: 0 }], [3.5, { ice: 1, fill2: .76 }], [3.85, { mint: 1 }]],
-  lassi: [[0, { fill: .34 }], [.15, { spoon: 1 }], [.45, { spoon: 2, drop: 1 }], [.65, { spoon: 3, twist: 1 }], [.95, { spoon: 4, spin: .5, twist: 3, mix: .35 }], [1.2, {}], [1.7, { fill: .74, spin: .3 }], [2, {}], [2.15, { spin: .9 }], [2.75, { mix: 1, twist: 8, spin: .9 }], [2.9, { spoon: 5, spin: .1 }], [3.28, { stop: 1 }], [3.36, { flow: 1 }], [3.72, { fill2: .8, foam: .6 }], [3.76, { flow: 0 }], [3.9, { foam: 1 }]],
-  bowl: [...BOWL_STORY, [1.5, { mix: 1, twist: 8, spin: .3 }], [1.7, { spoon: 5, spin: .04 }], [1.8, {}], [2.2, { stop: 1 }], [2.9, { coat: 1 }], [3.25, {}], [3.9, { rinse: 1 }]],
-  pack: [...BOWL_STORY, [1.3, { mix: 1, twist: 8, spin: .3 }], [1.5, { spoon: 5, spin: .04 }], [1.8, {}], [2.15, { stop: 1 }], [2.28, { brush: 1 }], [2.82, { coat: 1 }], [2.95, { brush: 0 }], [3.35, { dry: 1 }], [3.45, {}], [3.9, { rinse: 1 }]],
-  wash: [...BOWL_STORY, [1.1, { mix: 1, spoon: 5, spin: .05 }], ...INTO_GLASS(1.1, .7), [2.02, { strain: 0, foam: 1 }], [2.1, {}], [2.45, { stop: 2 }], [2.95, { coat: 1 }], [3.25, {}], [3.9, { rinse: 1 }]],
-  oil: [...PAN_STORY, ...INTO_GLASS(2.08, .8), [3.02, { strain: 0 }], [3.1, {}], [3.45, { stop: 2 }], [3.95, { coat: 1 }]],
-  // Every herb page: from the plant on the tray to the powder in your glass or bowl
-  make: [[0, { laid: .16 }], [.45, { laid: 1 }], [.95, { dry: 1 }], [1.02, {}], [1.3, { stop: 1 }], [1.4, { pestle: 1 }], [1.48, { spin: .8 }], [1.9, { grind: 1 }], [1.97, { spin: 0 }], [2.02, { pestle: .999 }], [2.3, { stop: 2 }], [2.38, { sieve: 1 }], [2.44, { rain: 1 }], [2.88, { pile: 1 }], [2.94, { rain: 0 }], [3.02, { fill: .62 }], [3.3, { stop: 3 }], [3.38, { spoon: 1 }], [3.52, { spoon: 2, drop: .85 }], [3.62, { spoon: 3, drop: 1, twist: 1 }], [3.7, { spoon: 4, spin: .7, twist: 3 }], [3.92, { mix: 1, twist: 6, foam: .6, steam: 1 }], [4, { spin: .3 }]],
+  hot: [...PAN_STORY, ...INTO_GLASS(2.08), [3.1, { strain: 0 }], [3.18, { spoon2: 1 }], [3.34, { spoon2: 2 }], [3.48, { spoon2: 3 }], [3.58, { spoon2: 4, spin2: .6 }], [3.78, { foam: .8 }], [3.9, { spoon2: 5, spin2: .05, foam: 1, steam: 1 }], ...DRINKS(4, 2)],
+  iced: [...PAN_STORY, ...INTO_GLASS(2.08, .66), [3.1, { strain: 0, steam: 0 }], [3.5, { ice: 1, fill2: .76 }], [3.85, { mint: 1 }], ...DRINKS(4, 2)],
+  lassi: [[0, { fill: .34 }], [.15, { spoon: 1 }], [.45, { spoon: 2, drop: 1 }], [.65, { spoon: 3, twist: 1 }], [.95, { spoon: 4, spin: .5, twist: 3, mix: .35 }], [1.2, {}], [1.7, { fill: .74, spin: .3 }], [2, {}], [2.15, { spin: .9 }], [2.75, { mix: 1, twist: 8, spin: .9 }], [2.9, { spoon: 5, spin: .1 }], [3.28, { stop: 1 }], [3.36, { flow: 1 }], [3.72, { fill2: .8, foam: .6 }], [3.76, { flow: 0 }], [3.9, { foam: 1 }], ...DRINKS(4, 2)],
+  bowl: [...BOWL_STORY, [1.5, { mix: 1, twist: 8, spin: .3 }], [1.7, { spoon: 5, spin: .04 }], [1.8, {}], [2.15, { stop: 1 }], [2.27, { hands: 1 }], [2.85, { coat: 1 }], [2.97, { hands: 0, joy: .2 }], [3.25, {}], [3.85, { rinse: 1 }], [4.1, {}], [4.5, { shine: 1, joy: .6 }], [4.85, { joy: 1, warm: .5 }]],
+  pack: [...BOWL_STORY, [1.3, { mix: 1, twist: 8, spin: .3 }], [1.5, { spoon: 5, spin: .04 }], [1.8, {}], [2.15, { stop: 1 }], [2.27, { brush: 1 }], [2.84, { coat: 1 }], [2.96, { brush: 0, joy: .2 }], [3.35, { dry: 1 }], [3.45, {}], [3.9, { rinse: 1 }], [4.1, {}], [4.5, { shine: 1, joy: .6 }], [4.85, { joy: 1, warm: .6 }]],
+  wash: [...BOWL_STORY, [1.1, { mix: 1, spoon: 5, spin: .05 }], ...INTO_GLASS(1.1, .7), [2.02, { strain: 0, foam: 1 }], [2.1, {}], [2.42, { stop: 2 }], [2.54, { hands: 1 }], [2.9, { coat: 1, joy: .25 }], [3.15, {}], [3.28, { hands: 0 }], [3.88, { rinse: 1 }], [4.1, {}], [4.5, { shine: 1, joy: .6 }], [4.85, { joy: 1, warm: .5 }]],
+  oil: [...PAN_STORY, ...INTO_GLASS(2.08, .8), [3.02, { strain: 0 }], [3.08, {}], [3.4, { stop: 2 }], [3.5, { hands: 1 }], [3.95, { coat: 1, joy: .4 }], [4.2, {}], [4.4, { hands: 0, shine: .6 }], [4.6, { shine: 1, joy: .7 }], [4.88, { joy: 1, warm: .6 }]],
+  // Every herb page: from the plant on the tray to the powder in your glass or bowl, and to the person who uses it
+  make: [[0, { laid: .16 }], [.45, { laid: 1 }], [.95, { dry: 1 }], [1.02, {}], [1.3, { stop: 1 }], [1.4, { pestle: 1 }], [1.48, { spin: .8 }], [1.9, { grind: 1 }], [1.97, { spin: 0 }], [2.02, { pestle: .999 }], [2.3, { stop: 2 }], [2.38, { sieve: 1 }], [2.44, { rain: 1 }], [2.88, { pile: 1 }], [2.94, { rain: 0 }], [3.02, { fill: .62 }], [3.3, { stop: 3 }], [3.38, { spoon: 1 }], [3.52, { spoon: 2, drop: .85 }], [3.62, { spoon: 3, drop: 1, twist: 1 }], [3.7, { spoon: 4, spin: .7, twist: 3 }], [3.92, { mix: 1, twist: 6, foam: .6, steam: 1 }], [4.01, { spin: .1, dry: 0 }],
+    [4.27, { stop: 4 }], [4.36, { lift: 1, hands: 1, brush: 1 }], [4.41, { sip: 1, bite: .55 }], [4.6, { drunk: 1, coat: 1 }], [4.65, { sip: 0, hands: 0, brush: 0, warm: .7 }], [4.82, { rinse: 1, lift: 0 }], [4.92, { shine: 1, joy: .7 }], [4.98, { joy: 1, warm: 1 }]],
   dough: [[0, { fill: .5 }], [.15, { spoon: 1 }], [.45, { spoon: 2, drop: 1 }], [.65, { spoon: 3, twist: 1 }], [1, { spoon: 4, spin: .5, twist: 5, mix: .5 }], [1.35, { mix: .9, twist: 8, spin: .4 }], [1.5, { spoon: 5, spin: .1, mix: 1, fill: .42, dome: .3 }], [1.8, { dome: 1, fill: .05, spin: 0 }], [1.95, {}],
-    [2.3, { stop: 1 }], [2.42, { pin: 1 }], [2.85, { pin: 2 }], [2.98, { pin: 3 }], [3.25, { stop: 2 }], [3.42, { cook: 1 }], [3.62, { flip: 1 }], [3.8, { puff: 1, steam: 1 }]],
+    [2.3, { stop: 1 }], [2.42, { pin: 1 }], [2.85, { pin: 2 }], [2.98, { pin: 3 }], [3.25, { stop: 2 }], [3.42, { cook: 1 }], [3.62, { flip: 1 }], [3.8, { puff: 1, steam: 1 }], [4.02, {}], [4.34, { stop: 3, steam: 0 }], [4.45, { lift: 1 }], [4.52, { bite: .6 }], [4.58, { chew: 1, lift: .5 }], [4.72, { joy: .4, warm: .5 }], [4.78, { lift: 1, chew: 0 }], [4.83, { bite: .2 }], [4.88, { lift: 0, chew: 1 }], [4.95, { joy: 1, warm: 1 }], [5, { chew: 0 }]],
   // The home page: one glass, a new drink for every step.
-  menu: [[0, {}], [.1, {}], [.26, { fill: .74 }], [.3, { spoon: 1 }], [.45, { spoon: 2, drop: 1 }], [.55, { spoon: 3, twist: 1.5 }], [.75, { spoon: 4, spin: 1, twist: 7, mix: .8 }], [.86, { mix: 1, spin: .7, foam: .5 }], [.93, { spoon: 5, spin: .2 }]],
+  menu: [[0, {}], [.07, {}], [.17, { fill: .74 }], [.21, { spoon: 1 }], [.3, { spoon: 2, drop: 1 }], [.36, { spoon: 3, twist: 1.5 }], [.47, { spoon: 4, spin: .9, twist: 6, mix: .8 }], [.52, { mix: 1, spin: .6, foam: .5 }], [.56, { spoon: 5, spin: .1 }], [.6, {}], [.7, { stop: 1 }], [.75, { lift: 1 }], [.78, { sip: 1 }], [.87, { drunk: 1 }], [.9, { sip: 0, warm: .7 }], [.94, { lift: 0, joy: .8 }], [.97, { joy: 1, warm: 1 }]],
 };
 const GLASS = { shape: [.56, .76, 2.05], glass: 1, view: [-.22, .27, 5.5, .98], tall: 1 };
 const BOWL = { shape: [.62, 1.28, .98], glass: 0, view: [-.3, .72, 5.6, .5], tall: 0 };
@@ -310,48 +312,180 @@ void stove(vec3 o, vec3 d) {
 }
 #endif
 
-#ifdef HAIR
-/* A lock of hair on a towel. The paste or lather goes on from the root, then water takes it off. */
-uniform float hairZ, coat, rinse, foamy, oily, dye; uniform vec3 paste, dyed;
-void hair(vec3 o, vec3 d) {
-  vec3 r = vec3(2.5, .36, .92), lo = o - vec3(-.1, .1, 0); float t = egg(lo, d, r);
-  if (t > 0.) {
-    vec3 x = lo + d * t; float bend = .13 * sin(x.x * 1.6 + .5) + .035 * sin(x.x * 4.3), v = (x.z + bend) / sqrt(max(.08, 1. - x.x * x.x / 7.2)), fine = n3(vec3(x.x * .45, v * 62., 3.)), strand = n3(vec3(x.x * .35, v * 27., 1.)) * .6 + fine * .4, lock_ = n3(vec3(x.x * .28, v * 6.5, 9.));
-    float wash = rinse > .001 ? smoothstep(-.25, .25, mix(-3.1, 3.1, rinse) - x.x + (lock_ - .5) * 1.6) : 0., on = smoothstep(-.12, .2, mix(-3., 3.2, coat) - x.x + (n3(vec3(x.x * 1.2, v * 13., 2.)) - .5) * 1.5) * step(.001, coat) * (1. - wash);
-    vec3 n = normalize(normalize(x / (r * r)) + vec3(0., 0., (strand - .5) * 1.3 + (lock_ - .5) * 1.5)), T = normalize(vec3(1., -(x.x - .2) * .3 + (fine - .5) * .22, -.2 * cos(x.x * 1.6 + .5))), H = normalize(SUN - d); float along = sqrt(max(0., 1. - pow(dot(T, H), 2.)));
-    float wet = max(oily * on, wash * .8 + .25 * smoothstep(0., .1, rinse)); vec3 dark = mix(vec3(.05, .036, .03), dyed * .3, wash * dye), light = mix(vec3(.24, .16, .115), dyed, wash * dye);
-    vec3 k = mix(dark, light, strand * .75 + .25 * lock_) * (.35 + .85 * lamp(n)) + (pow(along, mix(60., 110., wet)) * .3 + pow(along, 12.) * .06) * mix(vec3(1., .86, .7), vec3(1), .5 * wet) * (.35 + strand) * (.7 + .6 * wet);
-    float cover = on * (1. - oily); if (cover > .01) { vec3 b = foamy > .5 ? bumps(x * 15.) * 1.5 + bumps(x * 34.) : vec3(0., 0., (n3(vec3(x.x * 1.3, v * 15., 7.)) - .5) * 2.2) + bumps(x * 7.) * .6; vec3 m = normalize(vec3(0, .9, x.z * .9) + b); float gloss = pow(max(dot(reflect(d, m), SUN), 0.), 22.); k = mix(k, paste * (.5 + .62 * lamp(m)) + gloss * .22, cover * (foamy > .5 ? .93 : .96)); }
-    if (rinse > .001 && rinse < .999) { float f = smoothstep(1.1, .0, abs(mix(-3.1, 3.1, rinse) - x.x)); k = mix(k, vec3(.93, .97, 1.), f * smoothstep(.55, .75, n3(vec3(x.x * 2.6 - clock * 5., v * 11., clock * .8))) * .75); }
-    float ends = smoothstep(.0, .5, 2.42 - abs(x.x) + (strand - .5) * 1.1) * smoothstep(-.02, .2, -dot(normalize(x / (r * r)), d) + (strand - .5) * .16); put(k, ends); if (left < .02) return;
-  }
-  if (d.y >= 0.) return;
-  vec3 p = o + d * (-o.y / d.y); vec2 q = abs(p.xz) - vec2(2.35, 1.45); float box = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - .12, fold = .5 + .5 * sin(p.z * 5. + n3(p * .8) * 5.);
-  if (box < .02) { vec2 g = fract(p.xz * 17.) - .5; vec3 k = mix(vec3(.96, .95, .92), field, .14) * (.84 + .12 * fold + .07 * smoothstep(.5, .1, length(g))); k *= 1. - .1 * step(abs(abs(p.x) - 2.05), .045); k *= 1. - .5 * smoothstep(1.25, .55, length((p.xz - vec2(.05, -.12)) / vec2(2.3, .86)) * 1.); put(k, smoothstep(.02, -.02, box)); }
-  else put(ink, smoothstep(.45, 0., box) * .28);
-}
-#endif
+#ifdef PERSON
+/* ---------- A person ----------
+   Built from soft shapes that melt into each other. A ray walks towards them in small steps until it touches one.
+   Sizes: the head is about 1.3 high, its middle is at 2.1, and the table is at 0. */
+uniform vec3 personAt; uniform float man, joy, shut, warmth, nod, swing, shine, frizz, both, coat, rinse, harden, foamy, oily, dye, chew, left_, tip, held;
+uniform vec3 skin, tress, cloth, trim, dyed, paste, hand, elbow, way, across, glassAt; uniform int most;
+float sm(float a, float b, float k) { float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
+float ell(vec3 p, vec3 r) { float k = length(p / r); return k * (k - 1.) / length(p / (r * r)); }
+float limb(vec3 p, vec3 a, vec3 b, float r1, float r2) { vec3 q = p - a, c = b - a; float h = clamp(dot(q, c) / dot(c, c), 0., 1.); return length(q - c * h) - mix(r1, r2, h); }
+/* The head tips back to drink, and the hair swings */
+vec3 headOf(vec3 p) { float k = smoothstep(1.1, 1.8, p.y); vec3 q = p - vec3(0, 1.5, 0); q.yz = rot(-nod * k) * q.yz; q.xz = rot(swing * k) * q.xz; return q + vec3(0, 1.5, 0); }
+vec3 inGlass(vec3 p) { vec3 q = p - glassAt; float c = cos(tip), s = sin(tip); return vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c); }
 
-#ifdef PLATE
-/* A swatch of face pack on a white plate: brushed on, half dry, then rinsed off. */
-uniform float plateZ, coat, rinse, harden; uniform vec3 paste, brushAt;
-void plate(vec3 o, vec3 d) {
-  vec3 v = normalize(vec3(.62, .62, .2)), lo = o - brushAt; float s = stick(o, d, brushAt + v * .62, brushAt + v * 2.5, .07), b = stick(o, d, brushAt + v * .1, brushAt + v * .55, .13);
-  if (b > 0. && (s < 0. || b < s)) { vec3 x = lo + d * b; float y = dot(x, v); vec3 n = normalize(x - v * y); put(mix(paste, mix(vec3(.82, .74, .6), vec3(.95, .9, .8), n3(vec3(x.xz * 40., y * 4.))), smoothstep(.12, .3, y)) * (.45 + .7 * lamp(n)), 1.); return; }
-  if (s > 0.) { vec3 x = lo + d * s; float y = dot(x, v); vec3 n = normalize(x - v * y); put((y < .85 ? vec3(.78, .72, .6) : mix(vec3(.55, .36, .2), vec3(.7, .5, .3), n3(vec3(y * 3., n.xz * 6.)))) * (.45 + .7 * lamp(n)) + .25 * pow(max(dot(reflect(d, n), SUN), 0.), 20.), 1.); return; }
-  vec2 h = cup(o, d, 1.35, 1.82, 0., .17);
-  if (h.y > max(h.x, 0.)) {
-    vec3 x = o + d * h.x; float r = length(x.xz) / 1.82; vec3 cer = mix(vec3(.97, .96, .94), field, .08), n = vec3(0, 1, 0);
-    if (x.y < .168) { put(cer * (.5 + .5 * lamp(normalize(vec3(x.x, -.6, x.z)))), 1.); return; }
-    n = normalize(vec3(-x.x, 2.4, -x.z) * vec3(smoothstep(.72, .9, r), 1., smoothstep(.72, .9, r))); vec3 k = cer * (.62 + .42 * lamp(n)) + .3 * pow(max(dot(reflect(d, n), SUN), 0.), 30.);
-    vec2 q = rot(-.3) * x.xz; float wob = n3(vec3(q.x * 1.6, 2., 3.)) - .5, stroke = n3(vec3(q.x * .8, q.y * 15. + wob, 1.)), body = min(.62 + .22 * wob - abs(q.y + .12 * wob), 1.18 + (stroke - .5) * .7 - abs(q.x)), on = smoothstep(0., .03, body) * smoothstep(-.03, .05, mix(-1.5, 1.7, coat) - q.x + (stroke - .5) * .3) * step(.001, coat);
-    float wash = rinse > .001 ? smoothstep(-.1, .16, mix(-1.9, 1.9, rinse) - q.x + (n3(vec3(q * 3., 4.)) - .5) * .9) : 0.; on *= 1. - wash;
-    vec3 m = normalize(vec3(0, 1, 0) + vec3(.1, 0., 1.) * (stroke - .5) * 2.1 + bumps(x * 24.) * .45); float crack = smoothstep(.025, .0, abs(n3(vec3(q * 7., 8.)) - .5)) * smoothstep(.55, 1., harden), dryness = harden * smoothstep(.15, .6, harden + (.35 - body) * .6);
-    vec3 pk = mix(paste, min(paste * 1.12 + .1, 1.), dryness) * (.48 + .64 * lamp(m)) * (1. - .45 * crack) + (1. - dryness) * .28 * pow(max(dot(reflect(d, m), SUN), 0.), 16.);
-    k *= 1. - .25 * smoothstep(-.14, .02, body) * on; k = mix(k, pk, on); if (rinse > .001 && rinse < .999) k = mix(k, mix(vec3(.95, .98, 1.), paste, .25), smoothstep(.75, 0., abs(mix(-1.9, 1.9, rinse) - q.x)) * smoothstep(.5, .72, n3(vec3(q.x * 3. - clock * 4., q.y * 5., clock))) * .7 * step(r, .9));
-    k *= 1. - .28 * smoothstep(.55, .05, length(x.xz - brushAt.xz - vec2(.22, -.12) - vec2(.4, -.3) * brushAt.y)) / (1. + brushAt.y * 2.); put(k, 1.); return;
+float skinAt(vec3 p, vec3 h) {
+  vec3 a = vec3(abs(h.x), h.yz), m = both > .5 ? vec3(abs(p.x), p.yz) : p;
+  float d = sm(ell(h - vec3(0, 2.14, 0), vec3(.54, .63, .56)), ell(h - vec3(0, 1.82, .1), vec3(.36, .35, .4)), .24);
+  d = sm(d, ell(a - vec3(.25, 1.92, .31), vec3(.19, .16 + .02 * joy, .2)), .16);
+  d = sm(d, limb(h, vec3(0, 2.1, .53), vec3(0, 1.975, .625), .036, .062), .08);
+  d = min(d, ell(a - vec3(.54, 2.04, -.03), vec3(.06, .13, .09)));
+  d = sm(d, limb(p, vec3(0, 1., -.06), vec3(0, 1.72, -.02), .23, .19), .14);
+  d = sm(d, ell(p - vec3(0, .8, -.03), vec3(.62, .42, .32)), .12);
+  d = min(d, limb(m, elbow, hand, .13, .088));
+#ifdef DRINK
+  vec3 g = inGlass(p); float r = length(g.xz), an = atan(g.z, g.x), R = .16 + .09 * g.y; d = sm(d, ell(g - vec3(.27, .27, -.02), vec3(.085, .2, .15)), .1);
+  float k = clamp(floor((g.y - .086) / .088), 0., 3.); d = sm(d, length(vec3(r - R - .035, g.y - .13 - .088 * k, max(max(an - 2. + .16 * k, -.5 - an), 0.) * r)) - .043, .03);
+#else
+  vec3 v = m - hand, x = vec3(dot(v, across), dot(v, way), dot(v, cross(across, way))); d = sm(d, limb(x, vec3(0), vec3(0, .17, 0), .1, .1), .08);
+  float k = clamp(floor(x.x / .072 + 2.), 0., 3.) - 1.5; d = sm(d, limb(x, vec3(k * .068, .2, 0), vec3(k * .088, .4 - .025 * abs(k), .02), .042, .034), .04); d = sm(d, limb(x, vec3(.1, .05, 0), vec3(.21, .2, .02), .044, .036), .05);
+#endif
+  return d;
+}
+float dressAt(vec3 p) {
+  vec3 m = both > .5 ? vec3(abs(p.x), p.yz) : p;
+  float d = sm(limb(vec3(abs(p.x), p.yz), vec3(0., .9, -.05), vec3(.6, .84, -.05), .3, .31), ell(p - vec3(0, .1, 0), vec3(.82, 1.02, .43)), .25);
+  d = sm(d, limb(m, vec3(.72, .86, -.05), elbow, .27, .18), .14); if (both < .5) d = sm(d, limb(p, vec3(-.72, .86, -.05), vec3(-.98, -.1, .05), .27, .19), .14);
+  d = sm(d, limb(m, elbow, mix(elbow, hand, .42), .18, .165), .06);
+  return -sm(-d, length((p - vec3(0, 1.36, .1)) * vec3(1., .82, 1.)) - .43, .05);   // a round neck
+}
+float hairAt(vec3 p, vec3 h) {
+  vec3 a = vec3(abs(h.x), h.yz); float d, face;
+  if (man > .5) { // short, with some height in front
+    d = sm(ell(h - vec3(0, 2.27, -.07), vec3(.6, .6, .61)), ell(h - vec3(.06, 2.7, .2), vec3(.44, .22, .38)), .16);
+    face = ell(h - vec3(0, 1.86, .5), vec3(.5, .69, .6));
+  } else { // long, parted in the middle, falling over the shoulders
+    float y = h.y, wave = .035 * sin(y * 5.2 + 1.) * smoothstep(2.1, 1.2, y); a.x += wave; a.z -= wave * .8; a.x += swing * .5 * sign(h.x) * pow(max(2. - y, 0.), 1.4) * .5;
+    d = ell(h - vec3(0, 2.25, -.08), vec3(.63, .68, .65)); d = sm(d, ell(h - vec3(0, 1.5, -.4), vec3(.66, 1.08, .29)), .25);
+    d = sm(d, limb(a, vec3(.53, 2.3, .06), vec3(.6, 1.5, .16), .17, .2), .14); d = sm(d, limb(a, vec3(.6, 1.5, .16), vec3(.56, .62, .34), .2, .13), .1);
+    d += .035 * exp(-abs(h.x) * 26.) * smoothstep(2.4, 2.75, y);
+    face = ell(h - vec3(0, 1.93, .58), vec3(.44 - .1 * smoothstep(2.2, 2.55, h.y), .655, .5));
   }
-  ground(o, d, vec2(.2, -.14), 1.1, 2.2, .4);
+  d = -sm(-d, face, .07);
+  d += frizz * .006 * sin(h.x * 46. + h.z * 38.) * sin(h.y * 9.);
+  if (foamy > .01) d -= foamy * .05 * (.5 + .5 * sin(h.x * 23. + 1.) * sin(h.y * 21.) * sin(h.z * 22.));
+  return d;
+}
+/* What is held: a brush, or a piece of roti */
+float heldAt(vec3 p) {
+#ifdef FACE
+  return held < .5 ? 9. : min(limb(p, hand - way * .25, hand + way * .5, .032, .036), limb(p, hand + way * .52, hand + way * .72, .062, .1));
+#elif defined(EAT)
+  vec3 g = p - hand - way * .3; float along = dot(g, way); vec3 x = normalize(cross(way, vec3(0, 0, 1))); g = vec3(dot(g, x), along, dot(g, cross(x, way)));
+  float d = ell(g - vec3(0, .02, 0), vec3(.3, .33, .05)); d = max(d, abs(g.x) * .8 - .02 - .55 * max(g.y + .3, 0.)); return max(d, -(length(g.xy - vec2(0., .36)) - .62 * (1. - left_))) * .8; // left_: how much has been bitten off
+#else
+  return 9.;
+#endif
+}
+float jewelAt(vec3 h) { vec3 a = vec3(abs(h.x) - .56, h.y - 1.84, h.z - .05); return man > .5 ? 9. : min(length(a) - .045, length(a - vec3(0, -.075, 0)) - .028); }
+float dSkin, dHair, dDress, dHeld, dJewel; vec3 headP; // the last answers, so the colour does not have to ask again
+float person(vec3 p) { vec3 h = headP = headOf(p); dSkin = skinAt(p, h); dHair = hairAt(p, h); dDress = dressAt(p); dHeld = heldAt(p); dJewel = jewelAt(h); return max(min(min(dSkin, dHair), min(dDress, min(dHeld, dJewel))), -p.y); }
+
+/* Eyes, brows, mouth and cheeks are painted on the front of the head */
+bool onFace(vec3 h) { vec3 q = (h - vec3(0, 2., .05)) / vec3(.57, .76, .68); return dot(q, q) < 1.08; } // a hand in front of the mouth is not the face
+vec3 faceOn(vec3 h, vec3 k, vec3 light) {
+  if (!onFace(h)) return k;
+  float front = smoothstep(.12, .25, h.z), aa = .006; if (front < .01 || h.y < 1.4) return k;
+  vec2 e = vec2(abs(h.x) - .205, h.y - 2.12); float ex = e.x * sign(h.x), arc = max(0., 1. - e.x * e.x / .0135);
+  float open_ = 1. - shut, top = .078 * arc * open_ * (1. - .18 * joy) - .034 * arc * shut, low = -.058 * arc * (1. - .45 * joy) * open_ - .034 * arc * shut;
+  k = mix(k, k * .78, smoothstep(.05, .0, abs(e.y - .1 + .9 * e.x * e.x)) * step(abs(e.x), .12) * .5 * front);                     // eyelid
+  float in_ = smoothstep(-aa, aa, top - e.y) * smoothstep(-aa, aa, e.y - low) * step(abs(e.x), .116); vec2 iris = vec2(ex - .012, e.y - .006);
+  vec3 eye = vec3(.97, .96, .94) * (.78 + .22 * smoothstep(.07, -.01, e.y)); float r = length(iris);
+  eye = mix(eye, mix(vec3(.34, .18, .09), vec3(.16, .08, .05), smoothstep(.02, .05, r)), smoothstep(.056, .049, r)); eye = mix(eye, vec3(.03), smoothstep(.03, .024, r)); eye = mix(eye, vec3(1), smoothstep(.017, .011, length(iris - vec2(-.018, .024))));
+  k = mix(k, eye, in_ * front * step(.05, open_));
+  float lash = (man > .5 ? .0085 : .0125) * (.6 + .6 * smoothstep(-.1, .1, e.x)); k = mix(k, vec3(.06, .035, .03), smoothstep(aa, -aa, abs(e.y - top) - lash) * step(abs(e.x), man > .5 ? .116 : .13) * front);
+  float brow = .175 + .03 * joy - 1.7 * (e.x - .02) * (e.x - .02) - (1. - joy) * e.x * .22; k = mix(k, tress * .9 + .02, smoothstep(aa * 1.6, -aa, abs(e.y - brow) - (man > .5 ? .025 : .016) * smoothstep(.15, .06, abs(e.x))) * step(abs(e.x), .145) * front * .92);
+  // mouth: from tired to a wide smile
+  float x = h.x + chew * .018 * sin(clock * 9.), wide = .115 + .085 * joy, curve = 1.74 + (joy * 2.6 - .7) * x * x - .035 * joy + chew * .012 * sin(clock * 9. + 1.5), part = max(0., 1. - x * x / (wide * wide)), gap = smoothstep(.45, 1., joy) * (1. - chew) * .125 * part, up = curve, down = curve - gap;
+  vec3 lips = mix(k * vec3(.86, .55, .52), vec3(.66, .2, .2) * (.6 + .5 * light), man > .5 ? .15 : .55);
+  float lip = smoothstep(aa, -aa, max(h.y - up - .026 * sqrt(part) * (1. - .35 * smoothstep(.04, .0, abs(x))), down - .034 * sqrt(part) - h.y)) * step(.001, part); k = mix(k, lips, lip * front);
+  if (gap > .004) { float m = smoothstep(-aa, aa, up - h.y) * smoothstep(-aa, aa, h.y - down); vec3 mouth = mix(vec3(.34, .06, .07), vec3(.72, .3, .3), smoothstep(.03, .0, h.y - down - .01)); mouth = mix(mouth, vec3(.98, .97, .94) * (.75 + .25 * light), smoothstep(-aa, aa, h.y - up + .05 * part + .004)); k = mix(k, mouth, m * front * step(.01, part)); }
+  else k = mix(k, vec3(.22, .07, .06), smoothstep(aa, -aa, abs(h.y - curve) - .0055) * step(.02, part) * front * .8);
+  if (man > .5) { float hairs = n3(vec3(h.x * 70., h.y * 22., 2.)); float mo = smoothstep(.03, .0, abs(h.y - 1.838 + .9 * h.x * h.x) - .012) * smoothstep(.19, .14, abs(h.x)); k = mix(k, tress, mo * (.55 + .45 * hairs) * front); k = mix(k, k * .72, smoothstep(1.86, 1.7, h.y + .55 * (abs(h.x) - .2)) * (.35 + .4 * hairs) * front * (1. - lip)); }
+  else k = mix(k, vec3(.55, .05, .1), smoothstep(.026, .018, length(vec2(h.x, h.y - 2.36))) * front);
+  k = mix(k, k * vec3(1.12, .66, .6), exp(-dot(vec2(abs(h.x) - .31, (h.y - 1.94) * 1.2), vec2(abs(h.x) - .31, (h.y - 1.94) * 1.2)) * 60.) * (.14 + .46 * warmth) * front * (1. - in_)); // rosy cheeks
+  return k;
+}
+vec3 tressOn(vec3 p, vec3 h, vec3 n, vec3 d) {
+  float around = atan(h.x, h.z + .25), s = (2.95 - h.y) / 2.35, flow_ = man > .5 ? h.x * 7. + h.z * 2. : around * 5. + h.x * 3., fine = n3(vec3(flow_ * 7., h.y * 1.1, 3.)), lock_ = n3(vec3(flow_ * 1.6, h.y * .7, 9.)), strand = .55 * n3(vec3(flow_ * 3.4, h.y * .9, 1.)) + .45 * fine;
+  float wash = 0., on = 0., gleam = .25;
+#ifdef HAIRDO
+  gleam = shine; wash = rinse > .001 ? smoothstep(-.08, .08, mix(-.25, 1.25, rinse) - s + (lock_ - .5) * .3) : 0.; on = smoothstep(-.03, .05, mix(-.2, 1.25, coat) - s + (strand - .5) * .3) * step(.001, coat) * (1. - wash);
+#endif
+  vec3 m = normalize(n + normalize(cross(n, vec3(0, 1, 0)) + 1e-4) * ((strand - .5) * 1.1 + (lock_ - .5) * 1.2)), T = normalize(vec3(0, 1, 0) - n * n.y + vec3((fine - .5) * .3, 0, 0)), H = normalize(SUN - d); float along = sqrt(max(0., 1. - pow(dot(T, H), 2.))), gloss = clamp(gleam + .8 * oily * on + .5 * wash * (1. - gleam), 0., 1.);
+  float tint = dye * max(wash, step(.999, rinse)); vec3 low = mix(tress * .55, dyed * .32, tint), high = mix(mix(tress * 2.1 + .055 * frizz, tress * 2.7 + .015, gleam), dyed * 1.12, tint);
+  vec3 k = mix(low, high, .7 * strand + .3 * lock_) * (.36 + .8 * lamp(m)) + (pow(along, mix(16., 60., gloss)) * mix(.05, .36, gloss) + pow(along, 220.) * .3 * gloss) * (.3 + strand) * mix(vec3(1., .9, .8), high * 3., .35) * smoothstep(-.3, .5, m.y + .5 * m.z);
+  float cover = on * (1. - oily);
+  if (cover > .01) { vec3 b = foamy > .01 ? bumps(h * 13.) * 1.5 + bumps(h * 29.) : bumps(vec3(flow_ * 3., h.y * 2.5, 2.)) * 1.3 + bumps(h * 8.) * .5; vec3 w = normalize(n + b * .8); k = mix(k, paste * (.46 + .64 * lamp(w)) + .2 * pow(max(dot(reflect(d, w), SUN), 0.), 18.), cover * .95); }
+  return k;
+}
+/* What the ray touched: colour, with its light */
+vec3 shade(vec3 p, vec3 d, vec3 n, float cave, int what, vec3 h) {
+  float sun = lamp(n), wrap = clamp(.5 + .5 * dot(n, SUN), 0., 1.), edge = pow(1. - max(0., -dot(n, d)), 3.); vec3 k;
+  if (what == 4) return vec3(.86, .6, .2) * (.5 + .7 * sun) + .6 * pow(max(dot(reflect(d, n), SUN), 0.), 20.);
+  if (what == 3) {
+#ifdef EAT
+    k = mix(done * 1.04, deep, smoothstep(.56, .74, n3(p * 30.)) * .7); k = mix(k, vec3(.5, .32, .14), smoothstep(.56, .68, fbm(p * 6.)) * .75);
+#else
+    float y = dot(p - hand, way); k = y > .66 ? paste : y > .52 ? vec3(.93, .88, .78) : y > .42 ? vec3(.75, .72, .68) : timber(vec2(y * 3., n.x * 2.), 3.);
+#endif
+    return k * (.42 + .72 * sun) * (.6 + .4 * cave);
+  }
+  if (what == 1) return tressOn(p, h, n, d) * (.45 + .55 * cave) + .1 * edge * field;
+  if (what == 2) { // kurta, with a border at the neck and a fine weave
+    float neck = length((p - vec3(0, 1.36, .1)) * vec3(1., .82, 1.)) - .43, seam = smoothstep(.1, .085, neck) + smoothstep(.013, .0, abs(neck - .135)); float dots = smoothstep(.03, .02, length(fract(vec2(atan(p.x, p.z) * 9., neck * 11.)) - .5) * .09); vec2 w = p.xy * 46.;
+    float fold = n3(vec3(p.x * 2.6, p.y * 1.1, 4.)) * .6 + n3(vec3(p.x * 7., p.y * 2., 8.)) * .4; k = cloth * (.86 + .28 * fold) * (.95 + .05 * sin(w.x) * sin(w.y)); k = mix(k, trim, clamp(seam, 0., 1.) * .9); k = mix(k, cloth * .7, dots * smoothstep(.09, .07, neck) * .8);
+    k *= (.42 + .36 * wrap + .36 * sun) * (.5 + .5 * cave); return mix(k, k * 1.25 + field * .12, edge * .5);
+  }
+  // skin: the light goes in a little, so the shadows are warm
+  k = skin * (.93 + .1 * n3(p * 7.)); vec3 lightness = vec3(.34) + vec3(.36, .31, .27) * wrap + vec3(.42, .41, .39) * sun; k = faceOn(h, k, lightness);
+  float dewy = 0.;
+#ifdef FACE
+  float q = h.x * .8 + .12 * sin(h.y * 9.) + (n3(h * 5.) - .5) * .3, rim = min(min(length(vec2(abs(h.x) - .205, (h.y - 2.11) * 1.3)) - .155, length(vec2(h.x * .6, h.y - 1.73)) - .1), min(.985 - length(vec2(h.x / .43, (h.y - 2.) / .5)), h.z - .1)) + (n3(h * 9.) - .5) * .05, zone = onFace(h) ? smoothstep(.0, .025, rim) : 0.;
+  float wash = rinse > .001 ? smoothstep(-.1, .1, mix(2.9, 1.2, rinse) - h.y + (n3(h * 6.) - .5) * .35) : 0.; wash = rinse > .001 ? 1. - wash : 0.; float on = zone * smoothstep(-.05, .06, mix(-.75, .8, coat) - q) * step(.001, coat) * (1. - wash), line = fbm(vec3(h.x * 2., h.y * 9. + h.x * 3., 2.));
+  vec3 m = normalize(n + bumps(vec3(h.x * 4., h.y * 16., 3.)) * .7 * on); float crack = smoothstep(.03, .0, abs(n3(h * 9. + 2.) - .5)) * smoothstep(.5, 1., harden); vec3 pk = mix(paste, min(paste * 1.08 + .07, 1.), harden * .8) * (.9 + .2 * line) * (.72 + .28 * smoothstep(.0, .07, rim));
+  k = mix(k, pk * (1. - .38 * crack), on); dewy = smoothstep(.0, .5, wash) * .35 + shine * .4; lightness = mix(lightness, vec3(.4 + .7 * lamp(m)), on); if (rinse > .001 && rinse < .999) dewy += .8 * smoothstep(.55, .75, n3(vec3(h.x * 9., h.y * 2. + clock * 3., 1.)));
+#endif
+  k *= lightness * (.5 + .5 * cave); k += skin * vec3(.5, .2, .12) * .22 * (1. - sun) * edge; vec3 rl = reflect(d, n); k += (.05 + .03 * dewy) * pow(max(dot(rl, SUN), 0.), 10.) + .16 * dewy * pow(max(dot(rl, SUN), 0.), 60.); k *= mix(vec3(1), vec3(1.03, .99, .96), warmth * smoothstep(.6, 1.6, p.y)); // a warmer look, but never a lighter skin
+  return mix(k, k * 1.1 + field * .1, edge * .6);
+}
+
+void people(vec3 o, vec3 d) {
+  // small bright specks drift around a happy person, in the colour of the herb
+  float glad = smoothstep(.35, 1., joy);
+  if (glad > .01) for (int i = 0; i < 9; i++) { float k = float(i), a = k * 2.4 + clock * (.16 + .03 * mod(k, 3.)), y = .9 + mod(k * .43 + clock * .1, 2.); vec3 c = vec3(cos(a) * (1.05 + .25 * sin(k * 5.)), y, sin(a) * .8 + .2); float t = dot(c - o, d), l = length(o + d * t - c), s = .03 + .018 * sin(k * 7.); float fade = glad * smoothstep(.9, 1.2, y) * smoothstep(2.9, 2.5, y); put(mix(powder, vec3(1), .35), smoothstep(s, s * .25, l) * fade * .85); put(vec3(1, .98, .9), smoothstep(s * 4., 0., l) * fade * .16); }
+  float from = egg(o - vec3(0, 1.45, .1), d, vec3(2., 1.95, 1.75)), t = max(from, 0.), hit = 1e5, near_ = 1e3, at = 0., px = 1.3 / (size.y * lens), a = 0., cave = 1.; int after = 0, what = 0; vec3 n = vec3(0), spot_, head_;
+  if (from > 0.) for (int i = 0; i < most; i++) {
+    vec3 e = after < 2 ? vec3(0) : after < 6 ? .5773 * (2. * vec3((((after + 1) >> 1) & 1), (((after - 2) >> 1) & 1), ((after - 2) & 1)) - 1.) : n, p = after == 0 ? o + d * t : spot_ + e * (after < 6 ? .004 : after == 6 ? .05 : .16); float h = person(p);
+    if (after == 0) {
+      float soft = h / (t * px); if (soft < near_) { near_ = soft; at = t; }
+      if (h < .0012) { hit = t; a = 1.; after = 1; } else { t += h * .88; if (t > from + 4.2 || i > most - 9) { a = clamp(1.3 - near_ * .5, 0., 1.); if (a < .01) break; hit = at; after = 1; } } // a soft edge instead of a jagged one
+      spot_ = o + d * hit;
+    } else {
+      if (after == 1) { float b = min(min(dSkin, dHair), min(dDress, min(dHeld, dJewel))) + 1e-5; what = dJewel <= b ? 4 : dHeld <= b ? 3 : dHair <= b ? 1 : dDress <= b ? 2 : 0; head_ = headP; }
+      else if (after < 6) { n += e * h; if (after == 5) n = normalize(n); }
+      else if (after == 6) cave *= clamp(.6 + .4 * h / .05, 0., 1.); else { cave *= clamp(.5 + .5 * h / .16, 0., 1.); break; }
+      after++;
+    }
+  }
+#ifdef DRINK
+  // the glass in the hand. The drink stays level when the glass tips.
+  vec3 lo = inGlass(o), ld = inGlass(o + d) - lo, flat_ = vec3(0, cos(tip), sin(tip)); const float HG = .58; vec2 g = cup(lo, ld, .155, .212, 0., HG);
+  if (g.y > max(g.x, 0.) && g.x < hit) {
+    vec3 p = lo + ld * g.x, back = lo + ld * min(g.y, hit); float lv = .46 * left_ - .0, plane = dot(vec3(0, lv * .5 + .5 * lv * cos(tip), 0), flat_) , under = plane - dot(p, flat_), r = length(p.xz); bool over = p.y > HG - .003; vec3 n = over ? vec3(0, 1, 0) : normalize(vec3(p.x, -.02, p.z));
+    float e = pow(1. - abs(dot(n, normalize(ld))), 3.); put(vec3(1), (over ? smoothstep(.19, .205, r) * .6 : .05 + .5 * e + .5 * smoothstep(.975, .99, p.y / HG)) + .5 * smoothstep(.82, .93, dot(n, normalize(vec3(-.75, .1, .6)))) * float(!over));
+    vec3 w = mix(done, deep, .18) * (.74 + .4 * clamp(dot(n, normalize(vec3(-.6, .2, .7))), 0., 1.)); if (under > 0. && !over) put(mix(w, vec3(1), .5 * smoothstep(.03, .01, under)), smoothstep(0., .008, under) * .97); else { float s = (plane - dot(lo, flat_)) / dot(ld, flat_); if (s > g.x && s < g.y) put(mix(done, vec3(1), .25), .95); else if (plane - dot(back, flat_) > 0.) put(w, .9); }
+  }
+  if (steam > .01) { vec3 c = glassAt + vec3(0, .5, -.1); float q = dot(c - o, d); vec3 p = o + d * q - c; float y = p.y; if (y > 0. && y < 1.3) { float x = p.x + (fbm(vec3(p.x, y * .9 - clock * .3, clock * .07)) - .5) * .7 * y; put(vec3(1), smoothstep(.45, .74, fbm(vec3(x * 3., y * 1.3 - clock * .45, 3.))) * smoothstep(.3, .03, abs(x)) * smoothstep(0., .2, y) * smoothstep(1.3, .3, y) * .5 * steam); } }
+#endif
+#if defined(HAIRDO) || defined(FACE)
+  if (rinse > .001 && rinse < .999) { float q = dot(vec3(0, 2., .5) - o, d); vec3 p = o + d * q; float run = n3(vec3(p.x * 13., p.y * 1.6 + clock * 5., clock * .4)); put(vec3(.9, .96, 1.), smoothstep(.56, .74, run) * smoothstep(.72, .4, abs(p.x)) * smoothstep(3.6, 3., p.y) * smoothstep(.4, 1.3, p.y) * .55 * smoothstep(0., .1, rinse) * smoothstep(1., .9, rinse)); }
+#endif
+  if (a > .01) { vec3 p = spot_; put(shade(p, d, n, cave, what, head_), a); if (left < .01) return; }
+  // a soft light behind, and the shadow on the table
+  float q = dot(vec3(0, 1.9, -.6) - o, d); vec2 b = (o + d * q - vec3(0, 1.9, -.6)).xy; put(mix(vec3(1, .97, .86), field, .25), exp(-dot(b, b) * .75) * (.16 + .6 * max(glad, warmth * .8)) + (grain(gl_FragCoord.xy) - .5) * .012);
+  ground(o, d, vec2(.25, -.3), .5, 1.9, .34);
 }
 #endif
 
@@ -421,6 +555,9 @@ void main() {
   vec3 f = normalize(aim - eye), s = normalize(cross(f, vec3(0, 1, 0))), d = normalize(f * lens + uv.x * s + uv.y * cross(s, f)), o = eye;
   col = vec3(0); left = 1.;
   float H = shape.z, tone = mixed * .5 + .25 * drop;
+#ifdef PERSON // a program of its own, painted over the other one
+  people(o - personAt, d); pixel = vec4(col, 1. - left); return;
+#else
 #define VISIT(Z, WHAT) if (abs(aim.z - Z) < 6.6) { WHAT(o - vec3(0, 0, Z), d); if (left < .01) { pixel = vec4(col, 1.); return; } }
 #ifdef TRAY
   VISIT(trayZ, tray)
@@ -430,12 +567,6 @@ void main() {
 #endif
 #ifdef SIEVE
   VISIT(sieveZ, sieve)
-#endif
-#ifdef HAIR
-  VISIT(hairZ, hair)
-#endif
-#ifdef PLATE
-  VISIT(plateZ, plate)
 #endif
 #ifdef ROUTE
   { vec2 seen = cup(o - home, d, shape.x, shape.y, 0., H); if (shown < .5 || seen.y <= max(seen.x, 0.)) trail(o, d); }
@@ -617,6 +748,7 @@ void main() {
     put(mix(ink, all_ * 1.05, .85 * through), clamp(soft * .24 + near_ * .34 + through * .3 * wave, 0., .72));
   }
   pixel = vec4(col, 1. - left);
+#endif
 }`;
 
 /* ---------- Small maths ---------- */
@@ -667,18 +799,57 @@ function noise() { // a small block of soft noise that repeats without a seam
   return smooth;
 }
 
+/* ---------- The person at the end of every story ---------- */
+const PEOPLE = { she: { man: 0, skin: '#B97B50', tress: '#1E1310' }, he: { man: 1, skin: '#9C6540', tress: '#17100D' } };
+
+/** Bends an arm: where the elbow goes when the hand is at h. out is the side the elbow points to. */
+function bend(s, h, out) {
+  const line = vec.add(h, s, -1), far = Math.hypot(...line), long = Math.max(.74, far / 2 + .015), dir = vec.unit(line), side = vec.unit(vec.add(out, dir, -vec.dot(out, dir)));
+  return vec.add(vec.add(s, dir, far / 2), side, Math.sqrt(Math.max(0, long * long - far * far / 4)));
+}
+
+/** Everything the scene needs to know about the person at one moment. act: drink, eat, hair or face */
+function personPose(act, scene, m, clock) {
+  const who = PEOPLE[scene.who] ?? PEOPLE.she, busy = Math.sin(clock * 5.2), S = [.72, .86, -.05], up = ease(m.lift);
+  const out = { man: who.man, skin: colour(who.skin), tress: colour(who.tress), cloth: vec.lerp(scene.wear ?? scene.ink, scene.powder, .42), trim: vec.lerp(scene.field, [1, .93, .75], .5), joy: m.joy, warmth: m.warm, shine: m.shine, frizz: act === 'hair' ? 1 - Math.max(m.shine, m.coat) : .0, both: 0, coat: m.coat, rinse: m.rinse, harden: m.dry, foamy: 0, oily: 0, dye: 0, dyed: scene.dyed ?? [0, 0, 0], paste: scene.done, chew: 0, left_: 1, tip: 0, held: 0, nod: 0, shut: 0, way: [0, 1, 0], glassAt: [0, 9, 0], swing: Math.sin(clock * .5) * .05 };
+  const blink = Math.max(0, 1 - Math.abs((clock % 4.3) - 4.1) * 9);
+  if (act === 'drink') {
+    const sip = ease(m.sip), tip = up * (.16 + sip * (.5 + .55 * m.drunk)), c = Math.cos(tip), s = Math.sin(tip), nod = sip * .17, mouth = [0, 1.5 + .24 * Math.cos(nod) + .5 * Math.sin(nod), .5 * Math.cos(nod) - .24 * Math.sin(nod) + .07];
+    const rim = vec.add(mouth, [0, s * .2, c * .2]), at = vec.add(rim, [0, c, -s], -.58), rest = [.34 + .2, .66, .78];
+    Object.assign(out, { tip, nod, glassAt: vec.lerp(rest, at, up), left_: 1 - .8 * m.drunk, shut: Math.max(clamp(sip * 2.5), blink) });
+    out.hand = vec.add(vec.add(out.glassAt, [0, c, -s], .25), [.33, -.04, -.06]); out.elbow = bend(S, out.hand, [.8, -1, .1]);
+  } else if (act === 'eat') {
+    const mouth = [.06, 1.71, .62], rest = [.52, .98, .78]; out.way = vec.unit(vec.lerp([-.25, .9, .1], [-.72, .5, -.35], up));
+    const tipAt = vec.lerp(vec.add(rest, out.way, .6), mouth, up); out.hand = vec.add(tipAt, out.way, -.62); out.elbow = bend(S, out.hand, [.8, -1, .1]); Object.assign(out, { left_: m.bite, chew: m.chew, shut: blink });
+  } else if (act === 'hair') {
+    const on = ease(m.hands), style = scene.style, y = lerp(2.55, 1.35, m.coat), crown = style === 'oil' || style === 'foam' ? .55 : .15;
+    const work = [lerp(.66, .6, crown) + .05 * Math.cos(clock * 5.2), lerp(y, 2.45, crown) + .06 * busy, lerp(.42, .46, crown)], rest = [.99, -.72, .12];
+    Object.assign(out, { both: 1, hand: vec.lerp(rest, work, on), way: vec.unit(vec.lerp([0, -1, .1], [-.5, .5, -.42], on)), shut: Math.max(blink, style === 'foam' && m.rinse < 1 ? ease(m.coat * 3) : 0, m.rinse > 0 && m.rinse < 1 ? 1 : 0), foamy: style === 'foam' ? Math.min(1, m.coat * 1.5) * (1 - m.rinse) : 0, oily: style === 'oil' ? 1 : 0, dye: scene.dyed ? 1 : 0, paste: style === 'foam' ? vec.lerp(scene.done, [1, .98, .93], .82) : scene.done });
+    out.elbow = bend(S, out.hand, [1, -.25, .25]); out.swing += m.joy * Math.sin(clock * 1.3) * .2;
+  } else {
+    const on = ease(m.brush), x = lerp(-.42, .44, m.coat), y = 1.98 + .22 * Math.sin(m.coat * 20) * (m.coat < 1 ? 1 : 0), touch = [x, y, .5 + .13 * Math.cos(x * 2.4)], rest = [.99, -.72, .15];
+    out.way = vec.unit([-.62, .3, -.62]); out.hand = vec.lerp(rest, vec.add(touch, out.way, -.78), on); out.elbow = bend(S, out.hand, [1, -.7, .1]);
+    Object.assign(out, { held: 1, paste: vec.lerp(scene.done, scene.deep, .4), shut: Math.max(blink, m.rinse > 0 && m.rinse < 1 ? 1 : 0) });
+  }
+  out.across = vec.unit(vec.cross(out.way, [.2, .3, 1]));
+  return out;
+}
+
 /* ---------- Where the camera goes ----------
    Every recipe is a row of stations, each one GAP further on. A station is a vessel, or a thing that lies flat.
+   The person is always last, and stands to the side: the camera glides over from the glass, ASIDE to the right.
    view: turn, height of the camera, distance, height it looks at, how much room it needs sideways */
-const GAP = 10;
+const GAP = 10, ASIDE = 5.6;
 const at_ = (name, view) => ({ name, view }), vessel = (kit, more = {}) => ({ name: 'vessel', kit, view: [...kit.view, kit.tall ? .75 : 1.04], ...more });
-const HAIR = at_('hair', [-.14, .84, 6.1, -.05, 1.42]), PLATE = at_('plate', [-.3, .8, 5.6, .05, 1.04]);
+const PERSON = (side) => at_('person', [side, .07, 5.15, 1.72, .84]);
 const ROUTES = {
-  hot: () => [vessel(PAN), vessel(GLASS)], iced: () => [vessel(PAN), vessel(GLASS)], lassi: () => [vessel(BOWL), vessel(GLASS)],
-  bowl: () => [vessel(BOWL), HAIR], pack: () => [vessel(BOWL), PLATE], wash: () => [vessel(BOWL), vessel(GLASS), HAIR], oil: () => [vessel(PAN), vessel(GLASS), HAIR],
-  make: (scene) => [at_('tray', [-.35, .86, 5.9, 0, 1.06]), at_('mortar', [-.3, .66, 5.9, .72, 1]), at_('sieve', [-.28, .44, 6.9, 1.02, 1]), vessel(scene.use === 'bowl' ? BOWL : GLASS)],
+  hot: () => [vessel(PAN), vessel(GLASS), PERSON(-.5)], iced: () => [vessel(PAN), vessel(GLASS), PERSON(-.5)], lassi: () => [vessel(BOWL), vessel(GLASS), PERSON(-.5)],
+  bowl: () => [vessel(BOWL), PERSON(-.28)], pack: () => [vessel(BOWL), PERSON(-.3)], wash: () => [vessel(BOWL), vessel(GLASS), PERSON(-.28)], oil: () => [vessel(PAN), vessel(GLASS), PERSON(-.28)], menu: () => [vessel(GLASS), PERSON(-.5)],
+  make: (scene) => [at_('tray', [-.35, .86, 5.9, 0, 1.06]), at_('mortar', [-.3, .66, 5.9, .72, 1]), at_('sieve', [-.28, .44, 6.9, 1.02, 1]), vessel(scene.use === 'bowl' ? BOWL : GLASS), PERSON(['hair', 'face'].includes(scene.act) ? -.28 : -.5)],
 };
-const PARTS = { hot: 'STOVE STRAIN SPICE', iced: 'STOVE STRAIN GARNISH', lassi: 'STRAIN', bowl: 'HAIR', pack: 'PLATE', wash: 'STRAIN HAIR', oil: 'STOVE STRAIN HAIR', make: 'TRAY MORTAR SIEVE', menu: 'GARNISH', dough: 'KITCHEN' };
+// What the person does, and the parts of the program that needs
+const ACTS = { hot: 'drink', iced: 'drink', lassi: 'drink', menu: 'drink', bowl: 'hair', wash: 'hair', oil: 'hair', pack: 'face', dough: 'eat' }, ACT_PARTS = { drink: 'DRINK', hair: 'HAIRDO', face: 'FACE', eat: 'EAT' };
+const PARTS = { hot: 'STOVE STRAIN SPICE', iced: 'STOVE STRAIN GARNISH', lassi: 'STRAIN', bowl: '', pack: '', wash: 'STRAIN', oil: 'STOVE STRAIN', make: 'TRAY MORTAR SIEVE', menu: 'GARNISH', dough: 'KITCHEN' };
 const PIECES = ['leaf', 'root', 'fruit', 'pod', 'lump', 'quill', 'slice', 'petal', 'seed'];
 
 /* How fast a scene may play, in steps a second. However hard you scroll, it never goes faster than this,
@@ -696,18 +867,27 @@ export async function start(section) {
   if (!gl) throw new Error('No 3D on this device'); // app.js then shows the steps as a short list
 
   // Build the program without freezing the page.
-  const quick = gl.getExtension('KHR_parallel_shader_compile'), program = gl.createProgram();
-  const extra = ((route ? 'ROUTE ' : '') + PARTS[kind]).split(' ').map((part) => `#define ${part}\n`).join('') + `#define PIECE ${Math.max(0, PIECES.indexOf(scenes[0].piece))}\n`; // each recipe builds only the parts it needs
+  const quick = gl.getExtension('KHR_parallel_shader_compile'), act = ACTS[kind] ?? scenes[0].act ?? 'drink';
+  const build = async (parts) => {
+  const program = gl.createProgram(), extra = parts.trim().split(/ +/).map((part) => `#define ${part}\n`).join('') + `#define PIECE ${Math.max(0, PIECES.indexOf(scenes[0].piece))}\n`; // each recipe builds only the parts it needs
   for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT.replace('es\n', 'es\n' + extra)]]) { const shader = gl.createShader(type); gl.shaderSource(shader, source); gl.compileShader(shader); gl.attachShader(program, shader); }
-  gl.linkProgram(program);
+  gl.bindAttribLocation(program, 0, 'p'); gl.linkProgram(program);
   while (quick && !gl.getProgramParameter(program, quick.COMPLETION_STATUS_KHR)) await new Promise((r) => setTimeout(r, 30));
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getAttachedShaders(program).map((s) => gl.getShaderInfoLog(s)).join('\n'));
-  gl.useProgram(program);
+  return { program, where: {} };
+  };
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(gl.getAttribLocation(program, 'p'), 2, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.bindTexture(gl.TEXTURE_3D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, 32, 32, 32, 0, gl.RED, gl.UNSIGNED_BYTE, noise());
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], [gl.TEXTURE_WRAP_R, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_3D, k, v);
-  const where = {}, set = (name, ...v) => { const at = name in where ? where[name] : (where[name] = gl.getUniformLocation(program, name)); if (!at) return; v = v.flat(); v.length === 9 ? gl.uniformMatrix3fv(at, false, v) : v.length > 9 ? gl.uniform4fv(at, v) : gl[`uniform${v.length}f`](at, ...v); };
+  // Two programs. The first makes the recipe. The second is the person, and it loads while you watch the first steps.
+  const maker = await build((route ? 'ROUTE ' : '') + PARTS[kind]); let person = null;
+  const values = {}, set = (name, ...v) => { values[name] = v.flat(); };
+  function paint({ program, where }) {
+    gl.useProgram(program);
+    for (const name in values) { const v = values[name], at = name in where ? where[name] : (where[name] = gl.getUniformLocation(program, name)); if (at) v.length === 9 ? gl.uniformMatrix3fv(at, false, v) : v.length > 9 ? gl.uniform4fv(at, v) : name === 'most' ? gl.uniform1i(at, v[0]) : gl[`uniform${v.length}f`](at, ...v); }
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
 
   let sharp = clamp(devicePixelRatio, 1.25, innerWidth < 821 ? 1.5 : 2), slow = 0, frames = 0;
   let at = 0, speed = 0, last = 0, clock = 0, turn = 0, seen = false, going = false, fresh = true, now = -1, look = [0, 0], want = [0, 0];
@@ -715,10 +895,10 @@ export async function start(section) {
 
   /** The camera on its way along the stations, and the vessel in front of it, if there is one. */
   function journey(m) {
-    const leg = clamp(Math.floor(m.stop + 1e-6), 0, route.length - 1), next = Math.min(route.length - 1, leg + 1), part = m.stop - leg, here = route[part > .58 ? next : leg], spot = part > .58 ? next : leg;
-    const between = ease(part / .3) * ease((1 - part) / .3), view = route[leg].view.map((v, i) => lerp(v, route[next].view[i], ease(part)));
+    const leg = clamp(Math.floor(m.stop + 1e-6), 0, route.length - 1), aside = leg >= route.length - 2, next = Math.min(route.length - 1, leg + 1), part = m.stop - leg, here = route[part > .58 ? next : leg], spot = part > .58 ? next : leg;
+    const between = aside ? 0 : ease(part / .3) * ease((1 - part) / .3), view = route[leg].view.map((v, i) => lerp(v, route[next].view[i], ease(part)));
     if (here.kit && route.slice(0, spot).some((r) => r.kit)) Object.assign(m, { fill: m.fill2, spoon: m.spoon2, spin: m.spin2, drop: 1, mix: 1, twist: 0, spice: 0 }); // the second vessel has its own level and spoon
-    else Object.assign(m, { foam: here.name === 'vessel' && kind !== 'make' ? 0 : m.foam, flow: 0, strain: 0, ice: 0, mint: 0 });
+    else if (!menu) Object.assign(m, { foam: here.name === 'vessel' && kind !== 'make' ? 0 : m.foam, flow: 0, strain: 0, ice: 0, mint: 0 });
     return { kit: here.kit, spot, between, view };
   }
 
@@ -726,23 +906,26 @@ export async function start(section) {
     const n = steps.length, i = clamp(Math.floor(at), 0, n - 1);
     const local = menu ? at - i : at, m = moment(story, local);
     let scene = scenes[menu ? i : 0];
-    if (menu && i > 0 && local < .1) { const before = moment(story, 1); m.fill = lerp(before.fill, .04, ease(local / .08)); if (local < .08) { scene = { ...scenes[i - 1], field: scene.field, ink: scene.ink }; Object.assign(m, { mix: 1, drop: 1 }); } }
+    if (menu && i > 0 && local < .09) { // the camera goes back from the person to a new, empty glass
+      const before = moment(story, 1), back = 1 - ease(local / .09); m.stop = back;
+      if (back > .42) { scene = { ...scenes[i - 1], field: scene.field, ink: scene.ink, wear: scenes[i - 1].ink }; for (const k of ['joy', 'warm', 'drunk', 'lift', 'sip']) m[k] = before[k]; }
+    }
     if (menu) { // the iced tea gets its ice, lime and mint here too
-      if (scenes[i].kind === 'iced') { m.ice = ease((local - .8) / .12); m.mint = ease((local - .88) / .1); }
-      else if (scenes[i - 1]?.kind === 'iced' && local < .08) m.ice = m.mint = 1 - ease(local / .05);
+      if (scenes[i].kind === 'iced') { m.ice = ease((local - .5) / .05); m.mint = ease((local - .55) / .05); }
     }
     if (scene.flameOff) m.flame *= 1 - ease((at - .95) / .15);
     const trip = route ? journey(m) : null, kit = trip ? trip.kit ?? GLASS : kind === 'dough' ? BOWL : GLASS;
     if (m.mint) scene = { ...scene, done: vec.lerp(scene.done, [.89, .12, .3], m.mint * .75), deep: vec.lerp(scene.deep, [.66, .05, .2], m.mint * .75) }; // lime turns hibiscus a brighter red
     const H = kit.shape[2], level = .13 + (H - .13) * m.fill, pose = spoonPose(m.spoon, turn * .9 + 1.2, kit, level);
-    const wide = stage.clientWidth / stage.clientHeight, sway = calm.matches ? 0 : Math.sin(clock * .22) * .05, hop = Math.sin(Math.PI * clamp(m.stop - 1)) * .7 + Math.sin(Math.PI * m.flip) * .62;
-    const [side, up, far, mid, room] = trip ? trip.view : [...kit.view, kit.tall ? .75 : 1.04], away = trip ? trip.between : Math.min(1, m.stop);
+    const wide = stage.clientWidth / stage.clientHeight, sway = calm.matches ? 0 : Math.sin(clock * .22) * .05, hop = Math.sin(Math.PI * clamp(Math.min(m.stop, 2) - 1)) * .7 + Math.sin(Math.PI * m.flip) * .62;
+    const last = clamp(m.stop - 2), own = [...kit.view, kit.tall ? .75 : 1.04], [side, up, far, mid, room] = trip ? trip.view : last ? own.map((v, k) => lerp(v, PERSON(-.5).view[k], ease(last))) : own, away = trip ? trip.between : Math.min(1, m.stop) * (1 - ease(last));
     const a = side + look[0] * .22 + sway + (at / n - .5) * (phone.matches ? .2 : .36), b = clamp((trip ? lerp(up, .9, away) : up + .16 * away) + look[1] * .1 + (menu ? 0 : m.spin * .06), .1, 1.2), zoom = far * (wide < room ? room / wide : 1) * (1 - .06 * ease(at / n));
     const lift = kit.lift ?? 0, base = trip ? trip.spot * GAP : 0;
-    const aim = trip ? [0, lerp(mid + (trip.kit ? (kit.tall ? .22 : .18) + lift : 0), .12, away), m.stop * GAP] : [0, lerp(mid + (kit.tall ? .22 : .18), .12, away), m.stop * 7 + .2 * away];
+    const ends = route ? route.length - 2 : 2, over = clamp(m.stop - ends), reach = ease(over), low = 1 - reach; // over: how far the camera has come from the last station to the person
+    const aim = trip ? [reach * ASIDE, lerp(mid + (route[Math.min(ends, trip.spot)].kit ? ((route[Math.min(ends, trip.spot)].kit.tall ? .22 : .18) + (route[Math.min(ends, trip.spot)].kit.lift ?? 0)) * low : 0), .12, away), Math.min(m.stop, ends) * GAP] : [reach * ASIDE, lerp(mid + (last ? 0 : kit.tall ? .22 : .18), .12, away), Math.min(m.stop, 2) * 7 + .2 * away];
     if (kind === 'dough') {
       const rolled = ease(m.pin - 1), gone = m.pin < 1 ? 1 - ease(m.pin) : ease(m.pin - 2);
-      set('rotiAt', 0, lerp(.16, .1, clamp(m.stop - 1)) + hop, Math.max(1, m.stop) * 7); set('rolled', rolled); set('cook', m.cook); set('flip', m.flip); set('puff', m.puff);
+      set('rotiAt', 0, lerp(.16, .1, clamp(m.stop - 1)) + hop, clamp(m.stop, 1, 2) * 7); set('rolled', rolled); set('cook', m.cook); set('flip', m.flip); set('puff', m.puff);
       set('pinAt', gone * -.7, .3 + .68 * (1 - rolled) * (1 - Math.abs(Math.sin(rolled * Math.PI * 3)) * .6) + .07 + gone * 4.5, 7 + Math.sin(rolled * Math.PI * 4) * .62 - gone * .8);
     }
     if (kind === 'make') {
@@ -754,36 +937,36 @@ export async function start(section) {
       set('pestle', Math.cos(g) * r, down, Math.sin(g) * r); set('pestleTop', Math.cos(g) * .2 + .75, down + 2, Math.sin(g) * .2 - .35);
       set('pile', m.pile); set('rain', m.rain); set('sieveAt', Math.sin(clock * 8) * .07 * m.rain + (1 - ease(m.sieve)) * 4.4, 1.72 + (1 - ease(m.sieve)) * .6, Math.cos(clock * 6.3) * .03 * m.rain);
     }
-    if (route?.at(-1).name === 'hair') {
-      set('hairZ', (route.length - 1) * GAP); set('coat', m.coat); set('rinse', m.rinse); set('foamy', kind === 'wash' ? 1 : 0); set('oily', kind === 'oil' ? 1 : 0); set('dye', scene.dyed ? 1 : 0); set('dyed', scene.dyed ?? [0, 0, 0]);
-      set('paste', kind === 'wash' ? vec.lerp(scene.done, [1, .98, .93], .82) : scene.done);
-    }
-    if (kind === 'pack') {
-      const x = lerp(-1.5, 1.35, m.coat), y = Math.sin(m.coat * 22) * .2 * (m.coat < 1 ? 1 : 0), off = 1 - ease(m.brush);
-      set('plateZ', GAP); set('coat', m.coat); set('rinse', m.rinse); set('harden', m.dry); set('paste', scene.done); set('brushAt', .955 * x + .296 * y + off * 1.6, .2 + off * 3.4, -.296 * x + .955 * y + off * .4);
+    if (over > 0) {
+      set('personAt', ASIDE, 0, aim[2] - (route ? 0 : .0)); set('most', 84);
+      for (const [name, value] of Object.entries(personPose(act, scene, m, clock))) set(name, value);
     }
     // The picture is wider than its column, but the glass stays in the middle of the column.
     set('size', canvas.width, canvas.height); set('shift', (stage.clientWidth * sharp - canvas.width) / canvas.height, 0); set('lens', 2.75); set('clock', clock); set('turn', turn);
     set('aim', aim); set('eye', vec.add(aim, [Math.sin(a) * Math.cos(b) * zoom, Math.sin(b) * zoom, Math.cos(a) * Math.cos(b) * zoom]));
-    set('home', 0, lift, base); set('shown', !trip || trip.kit ? 1 : 0); set('trailEnd', trip ? (route.length - 1) * GAP : 0); set('trailOn', ease((b - .5) / .22)); set('metal', kit.metal ?? 0); set('flame', m.flame); set('flow', m.flow); set('strain', m.strain); set('spice', m.spice); set('stick_', scene.stick ?? [.54, .29, .14]);
+    set('home', 0, lift, base); set('shown', !trip || trip.kit ? 1 : 0); set('trailEnd', trip ? (route.length - 2) * GAP : 0); set('trailOn', ease((b - .5) / .22)); set('metal', kit.metal ?? 0); set('flame', m.flame); set('flow', m.flow); set('strain', m.strain); set('spice', m.spice); set('stick_', scene.stick ?? [.54, .29, .14]);
     set('shape', kit.shape); set('glass', kit.glass);
     for (const key of ['base', 'done', 'deep', 'ink', 'field', 'powder']) set(key, scene[key]);
-    if (trip?.kit && trip.spot > 0 && kind !== 'make' && scene.sweet) set('powder', scene.sweet); // the second spoon brings honey, not powder
+    if (trip?.kit && trip.spot === 1 && scene.sweet) set('powder', scene.sweet); // the second spoon brings honey, not powder
     set('fill', m.fill); set('whirl', m.spin * (kit.tall ? .5 : .1)); set('dome', m.dome); set('wet_', kind === 'dough' ? 0 : 1); set('mixed', m.mix); set('drop', m.drop); set('twist', m.twist * .6); set('foam', m.foam * scene.foam); set('steam', m.steam * scene.steam * (trip ? 1 - trip.between : 1)); set('ice', m.ice); set('mint', m.mint);
     set('spoonAt', pose.at); set('spoonWay', pose.way); set('mound', 1 - ease(clamp((m.spoon - 1.1) / .8))); set('pour', ease(clamp((m.spoon - 1.08) / .15)) * (1 - ease(clamp((m.spoon - 1.85) / .2))));
     set('wood', kit.tall ? 0 : 1); set('thinBase', scene.thin[0]); set('thinDone', scene.thin[1]); set('heap', lift ? 0 : 1);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    if (over < .75) paint(maker);
+    if (over > .2 && person) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); paint(person); }
     if (i !== now) { now = i; steps.forEach((step, k) => step.classList.toggle('now', k === i)); if (menu) { const s = JSON.parse(section.dataset.scenes)[i]; for (const key of ['field', 'ink']) section.style.setProperty('--' + key, s[key]); section.style.setProperty('--pigment', s.powder); } }
   }
 
   function frame(time) {
     if (!seen) { going = false; return; }
     const dt = clamp((time - last) / 1000, 0, .05); last = time;
-    const box = list.getBoundingClientRect(), goal = clamp((innerHeight * (phone.matches ? .8 : .62) - box.top) / box.height) * steps.length;
+    // Which step is at the reading line, and how far through it. Steps can have different heights.
+    const line = innerHeight * (phone.matches ? .8 : .62); let goal = 0; for (const step of steps) { const box = step.getBoundingClientRect(); goal += clamp((line - box.top) / box.height); }
     // With animations turned off, every step is shown finished, with no movement in between.
     if (calm.matches) at = clamp(Math.ceil(goal), 1, steps.length) - .001;
-    else if (fresh) { at = goal; speed = 0; }
+    else if (fresh) { at = person ? goal : Math.min(goal, wait(goal)); speed = 0; }
     else {
+      if (!person) goal = Math.min(goal, wait(at)); // the person is still getting ready
       const gap = goal - at, most = pace + Math.max(0, Math.abs(gap) - 1) * 1.2;
       speed += (clamp(gap * 2.6, -most, most) - speed) * (1 - Math.exp(-5 * dt)); at = clamp(at + speed * dt, 0, steps.length);
     }
@@ -796,9 +979,14 @@ export async function start(section) {
     frame.before = time;
     requestAnimationFrame(frame);
   }
+  // Until the person is there, the scene waits just before they are needed.
+  const first = story.find(([, change]) => change.stop === (route ? route.length - 1 : 3))[0], before = story[story.findIndex(([when]) => when === first) - 1][0];
+  const wait = (now) => menu ? Math.floor(now) + before : before;
   const run = () => { if (!going) { going = fresh = true; last = frame.before = performance.now(); frames = 0; requestAnimationFrame(frame); } };
   new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; if (seen) run(); }).observe(stage); // also pauses while the short list is showing
   if (matchMedia('(hover: hover)').matches) section.addEventListener('pointermove', (e) => { want = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; }, { passive: true });
   canvas.addEventListener('webglcontextlost', () => { seen = false; section.classList.remove('live'); section.classList.add('plain'); canvas.remove(); });
   stage.append(canvas); resize(); draw(); section.classList.add('live');
+  person = await build(`PERSON ${ACT_PARTS[act]}`); // if this fails, app.js shows the short list
+  section.classList.add('met');
 }
