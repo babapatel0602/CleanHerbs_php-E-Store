@@ -115,7 +115,7 @@ await everything();
 
 /* ---------- Write the demo ---------- */
 const shell = (await open('admin/index.php')), SAFE = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'";
-const page = shell.replace(/<title>[^<]*/, '<title>Clean Herbs admin').replace('<meta name="robots"', `<meta http-equiv="Content-Security-Policy" content="${SAFE}">\n<meta name="robots"`).replace('</head>', '<link rel="stylesheet" href="demo.css"></head>')
+const page = shell.replace(/<title>[^<]*/, '<title>Clean Herbs admin').replace('<meta name="robots"', `<meta http-equiv="Content-Security-Policy" content="${SAFE}">\n<meta name="robots"`).replace('</head>', '<link rel="modulepreload" href="demo.js"><link rel="modulepreload" href="data.js"><link rel="stylesheet" href="demo.css"></head>')
   .replace('<body>', `<body class="demo"><div class="demo-bar"><p><b>Admin demo.</b> Every name and order here is made up. What you change stays in your own browser.</p><div><button type="button" data-new>Send a test order</button><button type="button" data-reset>Start again</button></div></div>`)
   .replace(/(<nav aria-label="Admin">)[\s\S]*?<\/nav>/, '$1</nav>').replace(/<div class="aside-foot">[\s\S]*?<\/div>/, '<div class="aside-foot"><a href="../index.html">View shop</a><button type="button" data-leave>Log out</button></div>')
   .replace('href="index.php"', 'href="index.html"').replace(/<main>[\s\S]*<\/main>/, '<main tabindex="-1"><p class="slow">The demo is loading. If nothing happens in a few seconds, please refresh the page. It needs JavaScript.</p></main><script type="module" src="demo.js"></script>');
