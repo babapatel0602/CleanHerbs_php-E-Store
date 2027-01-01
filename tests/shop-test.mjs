@@ -192,10 +192,11 @@ test('the 3D mixing scene has everything it needs, and the steps are still norma
   const code = (await stranger.open('assets/js/mix.js')).text;
   const pages = ['index.php', ...['golden-milk', 'hibiscus-iced-tea', 'moringa-roti', 'rose-lassi', 'tulsi-kadha', 'hibiscus-hair-mask'].map((r) => 'recipe.php?make=' + r)];
   for (const page of pages) {
-    const mix = read((await stranger.open(page)).text);
+    const html = (await stranger.open(page)).text, mix = read(html);
     assert.equal((await stranger.open(mix.file)).code, 200);
     assert.ok(code.includes(`\n  ${mix.kind}: [[0, `), page + ' has no story');
     assert.equal(mix.steps, 4, page);
+    assert.equal((html.match(/data-steps="(short|full)"/g) ?? []).length, page === 'index.php' ? 0 : 2, page + ' buttons');
     assert.equal(mix.scenes.length, page === 'index.php' ? 4 : 1);
     for (const scene of mix.scenes) for (const key of ['base', 'done', 'deep', 'powder', 'ink', 'field']) assert.match(scene[key], /^#[0-9a-f]{6}$/i, page + ' ' + key);
   }

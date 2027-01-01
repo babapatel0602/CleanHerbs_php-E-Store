@@ -7,7 +7,7 @@ require __DIR__ . '/includes/header.php';
 ?>
 <section class="plain prose"><h1>Privacy</h1>
   <p><b>This is a demo shop, so please use made-up details.</b> Here is exactly what the software stores.</p>
-  <h2>When you browse</h2><p>One cookie, called “cleanherbs”. It remembers your cart, your wishlist and whether you are logged in. It is deleted when you close the browser. There are no advertising cookies.</p>
+  <h2>When you browse</h2><p>One cookie, called “cleanherbs”. It remembers your cart, your wishlist and whether you are logged in. It is deleted when you close the browser. If you choose the short list on a recipe, your own browser remembers that choice. There are no advertising cookies.</p>
   <?php if ($config['ga4_id'] !== ''): ?><p>This shop also uses Google Analytics to count visits, product views and sales. It does not receive your name, email, phone number or address.</p><?php endif ?>
   <h2>When you order</h2><p>Your name, email, phone number, address, and what you bought. They are used to send the order and to let you track it. Card details are never asked for and never stored.</p>
   <h2>When you create an account</h2><p>Your name, your email and a scrambled form of your password. Nobody can read the password itself, including the shop owner.</p>

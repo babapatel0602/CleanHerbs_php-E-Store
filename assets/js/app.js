@@ -275,11 +275,29 @@ if (finder) {
 // It loads only after you start to scroll, so it never slows down the page. If it cannot run, the steps turn into a normal short list.
 const mix = $('[data-mix]');
 if (mix) {
-  const plain = (problem) => { if (problem) console.warn(problem); mix.classList.add('plain'); };
+  const short = $('[data-steps=short]', mix), full = $('[data-steps=full]', mix); // only recipe pages have these buttons
+  const plain = (problem) => { if (problem) console.warn(problem); mix.classList.add('plain'); if (full) full.hidden = true; };
+  let asked = false;
+  const load = () => {
+    if (asked || mix.classList.contains('plain')) return;
+    asked = true;
+    import(new URL(mix.dataset.mix, document.baseURI)).then((scene) => scene.start(mix)).catch(plain);
+  };
+  const choose = (list) => { mix.classList.toggle('plain', list); full.hidden = !list; };
+  const change = (list) => {
+    choose(list);
+    localStorage.setItem('steps', list ? 'short' : 'full'); // remembered for the next recipe
+    mix.scrollIntoView({ behavior: 'instant' });
+    (list ? full : short).focus({ preventScroll: true });
+    load();
+  };
   if (!('WebGL2RenderingContext' in window) || navigator.connection?.saveData) plain();
   else {
-    let asked = false;
-    const load = () => { if (!asked) { asked = true; import(new URL(mix.dataset.mix, document.baseURI)).then((scene) => scene.start(mix)).catch(plain); } };
+    if (short) {
+      short.onclick = () => change(true);
+      full.onclick = () => change(false);
+      if (localStorage.getItem('steps') === 'short') choose(true);
+    }
     addEventListener('scroll', load, { once: true, passive: true }); // early, so the glass is ready when you reach it
     new IntersectionObserver(([entry]) => { if (entry.isIntersecting) load(); }, { rootMargin: '300px 0px' }).observe(mix);
   }

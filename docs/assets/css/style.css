@@ -152,11 +152,17 @@ html.pour .top { view-transition-name: none; transition: none; }
 .menu h3 a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .12em; }
 .menu small { display: block; margin-top: .5rem; font-size: 1.05rem; }
 .mix-end { margin: 2rem 0 0; }
+.mix-view { min-height: 2.75rem; padding: .3rem 1.2rem; border: 1.5px solid currentColor; border-radius: 99px; background: none; color: inherit; font: inherit; cursor: pointer; transition: background-color .2s, color .2s; }
+.mix-view:hover { background: var(--ink); color: var(--field); }
+.mix-words > .mix-view { margin: -.4rem 0 1.8rem; }
+.mix-stage .mix-view { position: absolute; z-index: 1; top: 1.3rem; left: var(--pad); background: var(--field); }
+.mix-stage .mix-view:hover { background: var(--ink); }
 .js .mix[data-mix]:not(.plain) {
   display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); padding-block: 0;
   .mix-stage { display: block; position: sticky; top: var(--top); align-self: start; height: calc(100svh - var(--top)); margin-left: calc(var(--pad) * -1); }
   canvas { position: absolute; top: 0; left: 0; width: 126%; height: 100%; mask-image: linear-gradient(90deg, #000 86%, transparent); animation: mix-in .6s var(--ease); }
-  .mix-words { position: relative; padding: clamp(3rem, 9vh, 6rem) 0 12vh clamp(1rem, 3vw, 3rem); }
+  .mix-words { position: relative; padding: clamp(3rem, 9vh, 6rem) 0 34vh clamp(1rem, 3vw, 3rem); }
+  &.menu .mix-words { padding-bottom: 12vh; }
   .mix-steps { display: block; font-size: clamp(1.5rem, 2.3vw, 2.1rem); line-height: 1.35; }
   .mix-steps li { min-height: 84svh; align-content: center; transition: opacity .35s; }
   .mix-steps li::before { font-size: clamp(3rem, 5vw, 4.6rem); line-height: .8; }
@@ -503,7 +509,9 @@ html:not(.js) .finder-herbs { display: none; }
     display: block;
     .mix-stage { z-index: 2; height: 50svh; margin-inline: calc(var(--pad) * -1); background: var(--field); transition: background-color .7s var(--ease); }
     canvas { width: 100%; mask-image: none; }
-    .mix-words { padding: 1.5rem 0 6vh; }
+    .mix-words { padding: 1.5rem 0 18vh; }
+    &.menu .mix-words { padding-bottom: 6vh; }
+    .mix-stage .mix-view { top: .8rem; font-size: 1rem; padding-inline: 1rem; }
     .mix-steps { font-size: 1.45rem; }
     .mix-steps li { min-height: 50svh; grid-template-columns: 2.6rem 1fr; }
     &.menu .mix-steps li { grid-template-columns: 1fr; }
@@ -532,4 +540,4 @@ html:not(.js) .finder-herbs { display: none; }
   html { scroll-behavior: auto; }
   *, ::before, ::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; transition-duration: .01ms !important; }
 }
-@media print { .top, .foot, .toasts, .no-print { display: none !important; } }
+@media print { .mix-stage, .mix-view { display: none !important; } .js .mix[data-mix] { display: block !important; } .js .mix[data-mix] .mix-steps li { min-height: 0 !important; opacity: 1 !important; padding: .4rem 0; } .top, .foot, .toasts, .no-print { display: none !important; } }

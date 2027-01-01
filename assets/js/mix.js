@@ -1,18 +1,21 @@
 // The 3D mixing glass. It is drawn by one small program on the graphics chip, with no 3D library.
-// app.js loads this file only when the section is close to the screen.
+// app.js loads this file only after the visitor starts to scroll.
 // The steps are normal text in the page, so everything still works if this file never loads.
 
 /* ---------- What happens, step by step ----------
    Each line is [step, changes]. Anything not named keeps its last value.
    fill: how full   drop: how far the powder has sunk   mix: 0 streaks, 1 even colour   spin: speed of the swirl
-   twist: how wound up the streaks are   spoon: 0 away, 1 above with powder, 2 poured, 3 in the glass, 4 stirring, 5 out   dome: the dough becomes a ball */
-const START = { fill: .04, drop: 0, mix: 0, spin: 0, twist: 0, spoon: 0, foam: 0, steam: 0, ice: 0, dome: 0 };
+   twist: how wound up the streaks are   spoon: 0 away, 1 above with powder, 2 poured, 3 in the glass, 4 stirring, 5 out   dome: the dough becomes a ball
+   mint: lime and mint arrive   stop: where the camera is, 0 bowl, 1 board, 2 tawa   pin: 0 away, 1 on the dough, 2 rolled, 3 gone
+   cook: brown spots underneath   flip: turned over   puff: fills with air */
+const START = { fill: .04, drop: 0, mix: 0, spin: 0, twist: 0, spoon: 0, foam: 0, steam: 0, ice: 0, dome: 0, mint: 0, stop: 0, pin: 0, cook: 0, flip: 0, puff: 0 };
 const STORIES = {
   hot: [[0, {}], [.7, { fill: .74, steam: .35, spoon: 0 }], [1, { spoon: 1 }], [1.35, { spoon: 2, drop: .75 }], [1.6, { spoon: 3, drop: 1, twist: 1.2 }], [1.95, { spoon: 4, spin: 1, twist: 6, mix: .55 }], [2.35, { mix: 1, twist: 9, spin: .9 }], [2.7, { spoon: 5, spin: .15, foam: .7 }], [3.3, { steam: 1, foam: 1, spin: .05 }]],
-  iced: [[0, {}], [.7, { fill: .66, spoon: 0 }], [1, { spoon: 1 }], [1.4, { spoon: 2, drop: .7 }], [1.65, { spoon: 3, drop: 1, twist: .8 }], [2, { spoon: 4, spin: .8, twist: 3.5, mix: .4 }], [2.5, { mix: 1, twist: 5, spin: .6 }], [2.8, { spoon: 5, spin: .1 }], [3.45, { ice: 1, fill: .76, spin: .05 }]],
+  iced: [[0, {}], [.7, { fill: .66, spoon: 0 }], [1, { spoon: 1 }], [1.4, { spoon: 2, drop: .7 }], [1.65, { spoon: 3, drop: 1, twist: .8 }], [2, { spoon: 4, spin: .8, twist: 3.5, mix: .4 }], [2.5, { mix: 1, twist: 5, spin: .6 }], [2.8, { spoon: 5, spin: .1 }], [3.3, { ice: 1, fill: .76, spin: .05 }], [3.62, { mint: 1 }]],
   lassi: [[0, { fill: .3 }], [.3, { spoon: 1 }], [.7, { spoon: 2, drop: 1 }], [1.1, { spoon: 3, fill: .45 }], [1.5, { fill: .74, spoon: 4, spin: .7, twist: 4, mix: .3 }], [2.5, { spin: 1.25, twist: 10, mix: 1, foam: .6 }], [2.85, { spoon: 5, spin: .15, foam: 1 }], [3.5, { spin: .04 }]],
   bowl: [[0, { fill: .62 }], [.15, { spoon: 1 }], [.4, { spoon: 2, drop: 1 }], [.6, { spoon: 3, twist: 1 }], [1, { spoon: 4, spin: .55, twist: 5, mix: .45 }], [2, { mix: .86, twist: 9, spin: .4 }], [2.9, { mix: 1, spin: .25 }], [3.3, { spoon: 5, spin: .04 }]],
-  dough: [[0, { fill: .5 }], [.15, { spoon: 1 }], [.45, { spoon: 2, drop: 1 }], [.7, { spoon: 3, twist: 1 }], [1.1, { spoon: 4, spin: .5, twist: 5, mix: .5 }], [1.42, { mix: .9, twist: 8, spin: .4 }], [1.6, { spoon: 5, spin: .1, mix: 1, fill: .42, dome: .3 }], [2, { dome: 1, fill: .05, spin: 0 }]],
+  dough: [[0, { fill: .5 }], [.15, { spoon: 1 }], [.45, { spoon: 2, drop: 1 }], [.65, { spoon: 3, twist: 1 }], [1, { spoon: 4, spin: .5, twist: 5, mix: .5 }], [1.35, { mix: .9, twist: 8, spin: .4 }], [1.5, { spoon: 5, spin: .1, mix: 1, fill: .42, dome: .3 }], [1.8, { dome: 1, fill: .05, spin: 0 }], [1.95, {}],
+    [2.3, { stop: 1 }], [2.42, { pin: 1 }], [2.85, { pin: 2 }], [2.98, { pin: 3 }], [3.25, { stop: 2 }], [3.42, { cook: 1 }], [3.62, { flip: 1 }], [3.8, { puff: 1, steam: 1 }]],
   // The home page: one glass, a new drink for every step.
   menu: [[0, {}], [.22, { fill: .74 }], [.3, { spoon: 1 }], [.45, { spoon: 2, drop: 1 }], [.55, { spoon: 3, twist: 1.5 }], [.75, { spoon: 4, spin: 1, twist: 7, mix: .8 }], [.86, { mix: 1, spin: .7, foam: .5 }], [.93, { spoon: 5, spin: .2 }]],
 };
@@ -27,15 +30,15 @@ precision highp float; precision highp sampler3D;
 out vec4 pixel;
 uniform sampler3D noiseMap;
 uniform vec2 size, shift;
-uniform vec3 eye, aim, shape, base, done, deep, ink, field, powder, spoonAt;
+uniform vec3 eye, aim, shape, base, done, deep, ink, field, powder, spoonAt, rotiAt, pinAt;
 uniform mat3 spoonWay;
-uniform float lens, clock, turn, glass, fill, whirl, mixed, drop, twist, foam, steam, ice, mound, pour, wood, thinBase, thinDone, heap, dome, wet_;
+uniform float lens, clock, turn, glass, fill, whirl, mixed, drop, twist, foam, steam, ice, mound, pour, wood, thinBase, thinDone, heap, dome, wet_, mint, rolled, cook, flip, puff;
 
 const float WALL = .05, FLOOR = .13;
 vec3 col; float left;                       // colour so far, and how much light still gets through
 void put(vec3 c, float a) { a = clamp(a, 0., 1.); col += left * a * c; left *= 1. - a; }
 float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-float n3(vec3 p) { return texture(noiseMap, p * .125).r; }
+float n3(vec3 p) { return textureLod(noiseMap, p * .125, 0.).r; } // Lod makes the program build many times faster on Windows
 float fbm(vec3 p) { return n3(p) * .55 + n3(p * 2.03 + 3.1) * .28 + n3(p * 4.1 + 7.7) * .17; }
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 
@@ -112,6 +115,67 @@ vec2 swirl(vec3 p, float top, float R) {
 }
 vec3 drink(float a) { return a < .5 ? mix(base, done, a * 2.) : mix(done, deep, a * 2. - 1.); }
 
+#ifdef KITCHEN
+/* Roti only: a wooden board in front of the bowl, and a tawa further on, each one GAP away. The camera travels from one to the next. */
+const vec3 SUN = vec3(-.596, .681, .426); const float GAP = 7.;
+vec2 ball(int i) { return i == 0 ? vec2(-.1, 1.72) : i == 1 ? vec2(.51, 1.64) : vec2(1.08, 1.34); }
+vec3 doughHue(vec3 x, float toast) {
+  vec3 k = mix(done * 1.04, deep, smoothstep(.56, .74, n3(x * 30.)) * .7);
+  k = mix(k, k * .75 + vec3(.24, .2, .1), .4 * toast);
+  k = mix(k, vec3(.6, .41, .18), smoothstep(.52, .64, fbm(vec3(x.xz * 3.6, 7.))) * .85 * toast);
+  return mix(k, vec3(.33, .19, .08), smoothstep(.66, .76, n3(vec3(x.xz * 10., 3.))) * .7 * toast);
+}
+void kitchen(vec3 o, vec3 d) {
+  // balls waiting for their turn
+  for (int i = 0; i < 3; i++) {
+    vec3 c = vec3(ball(i).x, .25, GAP + ball(i).y), r = vec3(.29, .25, .29); float t = egg(o - c, d, r);
+    if (t > 0.) { vec3 x = o + d * t - c, n = normalize(x / (r * r) + (vec3(n3(x * 5.), n3(x * 5. + 4.), n3(x * 5. + 8.)) - .5) * 3.); put(doughHue(x + float(i), 0.) * (.45 + .65 * max(dot(n, SUN), 0.)) * (.72 + .28 * smoothstep(-.25, .1, x.y)), 1.); return; }
+  }
+  // the rolling pin
+  if (pinAt.y < 4.) {
+    vec3 v = vec3(.985, 0, .17); float t = stick(o, d, pinAt - v * .82, pinAt + v * .82, .14), h = stick(o, d, pinAt - v * 1.22, pinAt + v * 1.22, .06); if (t < 0. || (h > 0. && h < t)) t = h;
+    if (t > 0.) { vec3 x = o + d * t - pinAt, n = normalize(x - v * dot(x, v)); float along = dot(x, v), round_ = atan(n.y, n.z) + pinAt.z * 7.;
+      put(mix(vec3(.6, .38, .21), vec3(.78, .56, .35), n3(vec3(along * 2.5, sin(round_) * 5., cos(round_) * 5.))) * (.42 + .72 * max(dot(n, SUN), 0.)) + .1 * pow(max(dot(reflect(d, n), SUN), 0.), 8.), 1.); return; }
+  }
+  // the roti: first a ball, then thin, then cooked. One side cooks underneath and shows after the flip.
+  vec3 size_ = mix(vec3(.4, .34, .4), vec3(1.08, .036, 1.08), rolled) + vec3(0, .15 * puff, 0), mid = rotiAt + vec3(0, size_.y, 0);
+  mat2 m = rot(flip * 3.14159); vec3 lo = o - mid, ld = d; lo.yz = m * lo.yz; ld.yz = m * ld.yz;
+  float t = egg(lo, ld, size_);
+  if (t > 0.) {
+    vec3 x = lo + ld * t, n = x / (size_ * size_), bump = vec3(n3(x * 6.), n3(x * 6. + 4.), n3(x * 6. + 8.)) - .5;
+    n = normalize(normalize(n) + bump * (.28 + .35 * cook * rolled)); n.yz = n.yz * m; float sun = max(dot(n, SUN), 0.), edge = length(x.xz) / size_.x;
+    put(doughHue(x, x.y < 0. ? cook : .75 * puff) * (.48 + .68 * sun) * (1. - .2 * smoothstep(.9, 1., edge) * rolled), 1.); return;
+  }
+  for (int i = 0; i < 2; i++) {
+    bool iron = i == 1; vec3 c = vec3(0, 0, iron ? GAP * 2. : GAP); float R = iron ? 1.45 : 1.38, top = iron ? .1 : .16;
+    if (iron) { float t = stick(o - c, d, vec3(-1.4, .09, .12), vec3(-3.4, .42, .75), .085);
+      if (t > 0.) { vec3 x = o - c + d * t; float y = clamp((x.x + 1.4) / -2., 0., 1.); vec3 n = normalize(x - mix(vec3(-1.4, .09, .12), vec3(-3.4, .42, .75), y)); put(vec3(.07) + .3 * max(dot(n, SUN), 0.) * vec3(.6, .6, .63), 1.); return; } }
+    vec2 h = cup(o - c, d, R * .98, R, 0., top);
+    if (h.y > max(h.x, 0.)) {
+      vec3 x = o - c + d * h.x; float r = length(x.xz) / R; bool face = x.y > top - .003; vec3 k;
+      float up = rotiAt.y - top, far = length(x.xz + c.xz - rotiAt.xz - vec2(.5, -.35) * up), shade = smoothstep(size_.x + .14 + up * .35, size_.x - .12 - up * .3, far) * .5 / (1. + up * 1.4);
+      if (iron) {
+        vec3 n = normalize(vec3(-x.x * .16, 1., -x.z * .16)); vec3 w = reflect(d, n); float ring = n3(vec3(r * 34., 2., 5.)) * .6 + n3(x * 14.) * .4;
+        k = face ? vec3(.085, .085, .092) * (.7 + .6 * ring) + .34 * pow(max(dot(w, normalize(vec3(-.55, .8, -.3))), 0.), 7.) * (.55 + .7 * ring) * mix(field, vec3(1), .6) : vec3(.05);
+        k += .22 * smoothstep(.955, .975, r) * float(face);
+      } else {
+        float g = n3(vec3(x.x * 1.6, x.z * 13., 1.)) * .6 + n3(vec3(x.x * 5., x.z * 40., 4.)) * .4;
+        k = mix(vec3(.66, .46, .28), vec3(.88, .7, .49), g) * (face ? .93 : .55); k *= 1. - .22 * smoothstep(.012, .0, abs(r - .93)) * float(face);
+        if (face) k = mix(k, mix(vec3(1), base, .4), smoothstep(.5, .78, n3(vec3(x.xz * 22., 6.))) * smoothstep(1., .45, r) * .65);
+      }
+      put(k * (face ? 1. - shade : 1.), 1.); return;
+    }
+  }
+  // their shadows on the table
+  if (d.y < 0.) {
+    vec3 p = o + d * (-o.y / d.y);
+    for (int i = 0; i < 3; i++) put(ink, smoothstep(.42, .16, length(p.xz - vec2(.08, GAP - .05) - ball(i))) * .32);
+    for (int i = 0; i < 2; i++) put(ink, smoothstep(.42, -.16, length(p.xz - vec2(.16, GAP * float(i + 1) - .12)) - 1.4) * .42);
+    put(ink, smoothstep(size_.x + .35, size_.x - .45, length(p.xz - rotiAt.xz - vec2(.5, -.35) * rotiAt.y)) * .2);
+  }
+}
+#endif
+
 void main() {
   vec2 uv = (gl_FragCoord.xy * 2. - size) / size.y - shift;
   vec3 f = normalize(aim - eye), s = normalize(cross(f, vec3(0, 1, 0))), d = normalize(f * lens + uv.x * s + uv.y * cross(s, f)), o = eye;
@@ -120,13 +184,37 @@ void main() {
 
   // steam, in front of everything
   if (steam > .01) {
-    float t = -dot(o, vec3(f.x, 0, f.z)) / dot(d, vec3(f.x, 0, f.z)); vec3 p = o + d * t; float x = dot(p, s), y = p.y - H * fill;
+    vec3 from = o - vec3(0, 0, aim.z); float t = -dot(from, vec3(f.x, 0, f.z)) / dot(d, vec3(f.x, 0, f.z)); vec3 p = from + d * t; float x = dot(p, s), y = p.y - H * fill;
     if (y > 0. && y < 2. && abs(x) < 1.1) {
       float w = fbm(vec3(x * 1.1, y * .8 - clock * .28, clock * .07)); x += (w - .5) * 1.1 * smoothstep(0., 1.2, y);
       float v = smoothstep(.43, .72, fbm(vec3(x * 2.6, y * 1.05 - clock * .42, 3. + clock * .05)));
       put(vec3(1), v * smoothstep(.52, .05, abs(x)) * smoothstep(.0, .4, y) * smoothstep(1.9, .5, y) * .34 * steam);
     }
   }
+
+#ifdef KITCHEN
+  if (aim.z > .01) { kitchen(o, d); if (left < .01) { pixel = vec4(col, 1.); return; } }
+#endif
+#ifdef GARNISH
+  // a wheel of lime on the rim, and a sprig of mint
+  if (mint > .01) {
+    float high = (1. - mint) * 2.6; vec3 nl = normalize(vec3(.22, .05, 1.)), c = vec3(-.69, H + .1 + high, .05), ul = normalize(cross(vec3(0, 1, 0), nl)), vl = cross(nl, ul);
+    for (int i = 0; i < 5; i++) {
+      vec3 a = normalize(i == 0 ? vec3(-.3, .5, .8) : i == 1 ? vec3(.62, .72, .4) : i == 2 ? vec3(-.72, .72, .2) : i == 3 ? vec3(1., .32, -.05) : vec3(.08, 1., -.15));
+      vec3 b = vec3(.24, H - .04 + high * 1.25, -.1) + a * .24, v = vec3(0, .4, 1.), n = normalize(v - a * dot(v, a)), w = cross(n, a); float t = dot(b - o, n) / dot(d, n); vec3 x = o + d * t - b;
+      float along = dot(x, a) / .25, side = dot(x, w) / .135, edge = (1. - along * along) * (.94 + .06 * sin(along * 30.)) - abs(side);
+      if (abs(along) < 1. && edge > -.05) { vec3 fold = normalize(n + w * sign(side) * .5 + a * along * .35); float sun = max(dot(fold, normalize(vec3(-.7, .8, .5))), 0.);
+        vec3 k = mix(vec3(.13, .38, .13), vec3(.38, .66, .24), .35 + .5 * n3(x * 9.)) * (.5 + .7 * sun) * (.9 + .1 * sin((along + abs(side) * .7) * 24.)); put(mix(k, vec3(.6, .8, .42), smoothstep(.09, .02, abs(side)) * .55), smoothstep(-.05, .03, edge)); }
+    }
+    for (int i = 0; i < 2; i++) { // the cut face first, then its thickness behind it
+      vec3 b = c - nl * (.07 * float(i)); float t = dot(b - o, nl) / dot(d, nl); vec3 x = o + d * t - b; vec2 g = vec2(dot(x, ul), dot(x, vl)) / .32; float r = length(g), a = atan(g.y, g.x);
+      if (r < 1.03) { float cell = abs(fract(a * 1.4324 + .1) - .5) * 2.; // nine pieces
+        float flesh = smoothstep(.8, .76, r) * smoothstep(.1, .16, r) * smoothstep(1., .9, cell + .05 / max(r, .05) * .4);
+        vec3 k = mix(vec3(.93, .96, .78), mix(vec3(.62, .78, .24), vec3(.82, .9, .45), n3(vec3(r * 5., a * 9., 2.)) * .7 + .3 * r), flesh);
+        k = mix(k, vec3(.33, .56, .12), smoothstep(.87, .92, r)); put(i == 0 ? k * 1.02 : vec3(.24, .43, .09), smoothstep(1.03, .99, r)); }
+    }
+  }
+#endif
 
   vec2 outer = cup(o, d, shape.x, shape.y, 0., H); bool hit = outer.y > max(outer.x, 0.);
   float st = spoon(o, d);
@@ -189,6 +277,7 @@ void main() {
       else if (glass < .5 && !wet) { vec3 w = q + in_ * cav.y; vec3 wn = normalize(vec3(-w.x, .5, -w.z)); float sun = max(dot(wn, normalize(vec3(-.7, .8, .5))), 0.);
         put(mix(vec3(.95, .93, .89), field, .1) * (.48 + .42 * sun + .12 * smoothstep(surface, H, w.y)) + all_ * .05, 1.); }
 
+#ifdef KITCHEN
       // the ball of dough
       if (dome > .01 && left > .02) {
         vec3 r = vec3(.84, .43, .84) * mix(.5, 1., dome), c = vec3(0, mix(-.1, FLOOR + .39, dome), 0); float b = egg(q - c, in_, r);
@@ -198,6 +287,8 @@ void main() {
         }
       }
 
+#endif
+#ifdef GARNISH
       // ice
       vec3 iceAt[3]; iceAt[0] = vec3(-.2, .02, .14); iceAt[1] = vec3(.24, -.06, .1); iceAt[2] = vec3(0., .05, -.26);
       if (ice > .01 && left > .02) for (int i = 0; i < 3; i++) {
@@ -209,6 +300,7 @@ void main() {
           put(mix(vec3(1), drink(tone) * 1.25 + .1, under * .7), (.1 + .55 * smoothstep(.8, .99, e1) + .16 * n3(lo * 7. + ld * tn * 7.)) * (1. - under * .45)); col += left * max(room(reflect(in_, wn)) - .9, 0.) * .3 * (1. - under * .7); }
       }
 
+#endif
       // the drink itself
       if (wet && left > .02 && fill > .05) {
         vec3 e = q + in_ * t0;
@@ -311,7 +403,8 @@ export async function start(section) {
 
   // Build the program without freezing the page.
   const quick = gl.getExtension('KHR_parallel_shader_compile'), program = gl.createProgram();
-  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) { const shader = gl.createShader(type); gl.shaderSource(shader, source); gl.compileShader(shader); gl.attachShader(program, shader); }
+  const extra = { dough: '#define KITCHEN\n', iced: '#define GARNISH\n', menu: '#define GARNISH\n' }[kind] ?? ''; // each recipe builds only the parts it needs
+  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT.replace('es\n', 'es\n' + extra)]]) { const shader = gl.createShader(type); gl.shaderSource(shader, source); gl.compileShader(shader); gl.attachShader(program, shader); }
   gl.linkProgram(program);
   while (quick && !gl.getProgramParameter(program, quick.COMPLETION_STATUS_KHR)) await new Promise((r) => setTimeout(r, 30));
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getAttachedShaders(program).map((s) => gl.getShaderInfoLog(s)).join('\n'));
@@ -320,7 +413,7 @@ export async function start(section) {
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(gl.getAttribLocation(program, 'p'), 2, gl.FLOAT, false, 0, 0);
   gl.bindTexture(gl.TEXTURE_3D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, 32, 32, 32, 0, gl.RED, gl.UNSIGNED_BYTE, noise());
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], [gl.TEXTURE_WRAP_R, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_3D, k, v);
-  const where = {}, set = (name, ...v) => { const at = where[name] ??= gl.getUniformLocation(program, name); v = v.flat(); v.length === 9 ? gl.uniformMatrix3fv(at, false, v) : gl[`uniform${v.length}f`](at, ...v); };
+  const where = {}, set = (name, ...v) => { const at = name in where ? where[name] : (where[name] = gl.getUniformLocation(program, name)); v = v.flat(); v.length === 9 ? gl.uniformMatrix3fv(at, false, v) : gl[`uniform${v.length}f`](at, ...v); };
 
   let sharp = clamp(devicePixelRatio, 1.25, innerWidth < 821 ? 1.5 : 2), slow = 0, frames = 0;
   let at = 0, last = 0, clock = 0, turn = 0, seen = false, going = false, fresh = true, now = -1, look = [0, 0], want = [0, 0];
@@ -331,10 +424,18 @@ export async function start(section) {
     const local = menu ? at - i : at, m = moment(story, local);
     let scene = scenes[menu ? i : 0];
     if (menu && i > 0 && local < .1) { const before = moment(story, 1); m.fill = lerp(before.fill, .04, ease(local / .08)); if (local < .08) { scene = { ...scenes[i - 1], field: scene.field, ink: scene.ink }; Object.assign(m, { mix: 1, drop: 1 }); } }
+    if (menu) { // the iced tea gets its ice, lime and mint here too
+      if (scenes[i].kind === 'iced') { m.ice = ease((local - .8) / .12); m.mint = ease((local - .88) / .1); }
+      else if (scenes[i - 1]?.kind === 'iced' && local < .08) m.ice = m.mint = 1 - ease(local / .05);
+    }
+    if (m.mint) scene = { ...scene, done: vec.lerp(scene.done, [.89, .12, .3], m.mint * .75), deep: vec.lerp(scene.deep, [.66, .05, .2], m.mint * .75) }; // lime turns hibiscus a brighter red
     const H = kit.shape[2], level = .13 + (H - .13) * m.fill, pose = spoonPose(m.spoon, turn * .9 + 1.2, kit, level);
     const wide = stage.clientWidth / stage.clientHeight, [side, up, far, mid] = kit.view, sway = calm.matches ? 0 : Math.sin(clock * .22) * .05;
-    const a = side + look[0] * .22 + sway + (at / n - .5) * (phone.matches ? .25 : .5), b = clamp(up + look[1] * .1 + (menu ? 0 : m.spin * .1), .1, 1.2), zoom = far * (wide < .75 ? .75 / wide : 1) * (1 - .06 * ease(at / n));
-    const aim = [0, mid + (kit.tall ? .22 : .18), 0];
+    const a = side + look[0] * .22 + sway + (at / n - .5) * (phone.matches ? .25 : .5), b = clamp(up + look[1] * .1 + (menu ? 0 : m.spin * .1) + .16 * Math.min(1, m.stop), .1, 1.2), room = kit.tall ? .75 : 1.04, zoom = far * (wide < room ? room / wide : 1) * (1 - .06 * ease(at / n));
+    const aim = [0, lerp(mid + (kit.tall ? .22 : .18), .12, Math.min(1, m.stop)), m.stop * 7 + .2 * Math.min(1, m.stop)];
+    const hop = Math.sin(Math.PI * clamp(m.stop - 1)) * .7 + Math.sin(Math.PI * m.flip) * .62, rolled = ease(m.pin - 1), away = m.pin < 1 ? 1 - ease(m.pin) : ease(m.pin - 2);
+    set('rotiAt', 0, lerp(.16, .1, clamp(m.stop - 1)) + hop, Math.max(1, m.stop) * 7); set('rolled', rolled); set('cook', m.cook); set('flip', m.flip); set('puff', m.puff);
+    set('pinAt', away * -.7, .3 + .68 * (1 - rolled) * (1 - Math.abs(Math.sin(rolled * Math.PI * 3)) * .6) + .07 + away * 4.5, 7 + Math.sin(rolled * Math.PI * 4) * .62 - away * .8); set('mint', m.mint);
     // The picture is wider than its column, but the glass stays in the middle of the column.
     set('size', canvas.width, canvas.height); set('shift', (stage.clientWidth * sharp - canvas.width) / canvas.height, 0); set('lens', 2.75); set('clock', clock); set('turn', turn);
     set('aim', aim); set('eye', vec.add(aim, [Math.sin(a) * Math.cos(b) * zoom, Math.sin(b) * zoom, Math.cos(a) * Math.cos(b) * zoom]));
@@ -363,7 +464,7 @@ export async function start(section) {
     requestAnimationFrame(frame);
   }
   const run = () => { if (!going) { going = fresh = true; last = frame.before = performance.now(); frames = 0; requestAnimationFrame(frame); } };
-  new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; if (seen) run(); }).observe(section);
+  new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; if (seen) run(); }).observe(stage); // also pauses while the short list is showing
   if (matchMedia('(hover: hover)').matches) section.addEventListener('pointermove', (e) => { want = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; }, { passive: true });
   canvas.addEventListener('webglcontextlost', () => { seen = false; section.classList.remove('live'); section.classList.add('plain'); canvas.remove(); });
   stage.append(canvas); resize(); draw(); section.classList.add('live');

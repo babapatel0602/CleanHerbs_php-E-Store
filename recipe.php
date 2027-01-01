@@ -36,9 +36,10 @@ require __DIR__ . '/includes/header.php';
   </div>
 </article>
 <section class="mix" aria-labelledby="steps"<?= $used ? ' ' . mix_attributes($r['mix']['kind'], [mix_scene($r, $used[0])]) : '' ?>>
-  <div class="mix-stage"></div>
+  <div class="mix-stage"><button type="button" class="mix-view" data-steps="short">Show short list</button></div>
   <div class="mix-words">
     <h2 id="steps">How to make it</h2>
+    <button type="button" class="mix-view" data-steps="full" hidden>Show it in 3D</button>
     <ol class="mix-steps"><?php foreach ($r['steps'] as $step): ?><li><p><?= e($step) ?></p></li><?php endforeach ?></ol>
   </div>
 </section>

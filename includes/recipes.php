@@ -20,7 +20,7 @@ return [
         'text' => 'Sour, bright and very pink. Made for hot afternoons.',
         'need' => ['2 teaspoons hibiscus powder', '2 cups water', '2 teaspoons sugar', '1 lime', 'Ice and a few mint leaves'],
         'steps' => ['Boil the water and take it off the flame.', 'Stir in the hibiscus and sugar. Cover it for eight minutes.', 'Strain it through a fine cloth and let it cool.', 'Pour it over ice. Add lime juice and mint.']],
-    'moringa-roti' => ['mix' => ['kind' => 'dough', 'base' => '#F1E4CA', 'done' => '#AEBB72', 'deep' => '#6C8B36', 'thin' => [30, 30], 'foam' => 0, 'steam' => 0],
+    'moringa-roti' => ['mix' => ['kind' => 'dough', 'base' => '#F1E4CA', 'done' => '#AEBB72', 'deep' => '#6C8B36', 'thin' => [30, 30], 'foam' => 0, 'steam' => 1],
         'seo_title' => 'Moringa Roti Recipe: Soft Green Rotis',
         'seo_text' => 'Soft green moringa rotis made with whole wheat flour and one spoon of moringa powder. Exact amounts for eight rotis, and how to keep the dough soft.',
         'more' => 'One tablespoon of moringa powder is enough to colour a whole bowl of dough. The taste is mild, a little like methi, so even people who avoid greens tend to eat it. Serve the rotis with dal, curd or a simple potato sabzi.',

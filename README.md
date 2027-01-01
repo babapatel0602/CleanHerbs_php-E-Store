@@ -25,7 +25,7 @@ A full online shop for Ayurvedic powders, built with PHP and MySQL. Every page t
 - Filter, sort, and search in English or Hindi
 - Herb finder: three questions, then a short list
 - A full page for every herb: taste, uses, cautions and common questions
-- Six recipes that can add their herbs to the cart, each with a 3D glass or bowl that mixes as you scroll
+- Six recipes that can add their herbs to the cart, each with a 3D scene that follows the steps as you scroll, and a button to show a short list instead
 - Four guides, such as how to choose between reetha, shikakai and amla
 - Three pack sizes with their own price and stock
 - Side cart with discount codes, ready-made sets and a free delivery bar
