@@ -417,6 +417,17 @@ dialog[open]::backdrop { background: rgb(20 26 14 / .5); }
 .pick input { width: 1.25rem; height: 1.25rem; margin-top: .25rem; accent-color: var(--dark); flex: none; }
 .pick b { display: block; }
 .narrow { max-width: 27rem; }
+.order-tools { display: flex; flex-wrap: wrap; gap: .8rem; margin: 1.6rem 0 .7rem; }
+.bill { max-width: 64rem; }
+.bill h1 { font-size: clamp(2rem, 4vw, 2.8rem); margin-bottom: .6rem; }
+.bill h2 { font: 700 1.05rem/1.4 var(--body); margin-bottom: .2rem; }
+.bill h2:not(:first-child) { margin-top: .9rem; }
+.bill-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; max-width: none; margin-bottom: 2rem; }
+.bill-head { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1.5rem 3rem; padding-bottom: 1.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--line); }
+.bill .logo { margin-bottom: .6rem; }
+.bill .table td, .bill .table th { white-space: nowrap; }
+.bill-sum { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1.5rem 3rem; margin-top: 1.5rem; }
+.bill .totals { margin-top: 0; }
 .narrow .form { margin: 1.5rem 0; }
 .steps { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); margin: 2.2rem 0; }
 .steps li { padding-top: 1.2rem; border-top: .4rem solid #e3e6db; color: var(--soft); }
@@ -527,6 +538,7 @@ html:not(.js) .finder-herbs { display: none; }
   .pd-image img { aspect-ratio: 1; }
   .pd-info { padding: 1.6rem var(--pad) 3rem; }
   .pd .pd-row { position: sticky; bottom: 0; z-index: 5; background: #fff; padding: .8rem 0; }
+  .bill-head, .bill-sum { grid-template-columns: minmax(0, 1fr); }
   .summary { position: static; }
   .foot-cols { grid-template-columns: 1fr 1fr; }
   .foot-cols > :first-child { grid-column: 1 / -1; }
@@ -547,4 +559,4 @@ html:not(.js) .finder-herbs { display: none; }
   html { scroll-behavior: auto; }
   *, ::before, ::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; transition-duration: .01ms !important; }
 }
-@media print { .mix-stage, .mix-view { display: none !important; } .js .mix[data-mix] { display: block !important; } .js .mix[data-mix] .mix-steps li { min-height: 0 !important; opacity: 1 !important; padding: .4rem 0; } .top, .foot, .toasts, .no-print { display: none !important; } }
+@media print { .bill { padding: 0; max-width: none; font-size: 10.5pt; } .bill .logo { font-size: 20pt; } .bill-head, .bill-sum { grid-template-columns: 1.4fr 1fr; } @page { margin: 14mm; } .mix-stage, .mix-view { display: none !important; } .js .mix[data-mix] { display: block !important; } .js .mix[data-mix] .mix-steps li { min-height: 0 !important; opacity: 1 !important; padding: .4rem 0; } .top, .foot, .toasts, .no-print { display: none !important; } }

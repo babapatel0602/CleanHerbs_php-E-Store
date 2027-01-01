@@ -30,6 +30,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $added = array_fill_keys($ids, 1);
             $said = 'Added to your cart.';
             break;
+        case 'again': // everything from an earlier order, at today's prices
+            $order = my_order(posted('number', 9));
+            if (!$order) { $error = 'That order is not here.'; break; }
+            $problems = [];
+            foreach (run('SELECT * FROM order_items WHERE order_id = ? ORDER BY id', [$order['id']])->fetchAll() as $item) {
+                $problem = $item['size_id'] ? cart_add((int) $item['size_id'], (int) $item['quantity']) : $item['name'] . ' is no longer in the shop.';
+                if ($problem) $problems[] = $problem; else $added[$item['size_id']] = (int) $item['quantity'];
+            }
+            $error = $problems ? implode(' ', $problems) : null;
+            $said = 'Added to your cart.';
+            break;
         case 'coupon':
             $code = strtoupper(posted('code', 30));
             unset($_SESSION['coupon']);

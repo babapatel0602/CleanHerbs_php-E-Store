@@ -69,6 +69,15 @@
     if (what === 'add') error = add(id, Number(data.get('quantity')));
     if (what === 'set' && wanted.has(id)) { const n = Math.min(20, Number(data.get('quantity'))); n < 1 ? wanted.delete(id) : wanted.set(id, n); }
     if (what === 'bundle') for (const small of shop.sets[data.get('set')].map((slug) => sizesOf(slug).find((size) => size.grams === '100 g').id).sort((a, b) => a - b)) error = add(small, 1) ?? error;
+    const added = [];
+    if (what === 'again') { // everything from an earlier order, at today's prices
+      const now = load('admin', null), order = now?.orders.find((o) => o.number === data.get('number')), problems = [];
+      for (const item of order?.items ?? []) {
+        const slug = now.products.find((p) => p.id === item.product)?.slug, size = shop.herbs[slug] && sizesOf(slug).find((s) => parseInt(s.grams) === item.grams);
+        const problem = size ? add(size.id, item.quantity) : item.name + ' is no longer in the shop.'; if (problem) problems.push(problem); else added.push({ price: item.price, quantity: item.quantity });
+      }
+      error = order ? problems.join(' ') || undefined : 'That order is not here.';
+    }
     saveCart(wanted);
     if (what === 'coupon') {
       const code = String(data.get('code')).trim().toUpperCase(), known = coupons.find((c) => c.code === code && c.active); save('coupon', '');
@@ -77,7 +86,7 @@
       else save('coupon', code);
     }
     setTimeout(() => dispatchEvent(new Event('cartchange')));
-    return cart(error);
+    return { ...cart(error), added };
   }
 
   const realFetch = window.fetch;

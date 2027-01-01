@@ -36,6 +36,7 @@ Real orders and accounts need the full version below.
 - Three pack sizes with their own price and stock
 - Side cart with discount codes, ready-made sets and a free delivery bar
 - Checkout with or without an account, cash on delivery
+- A GST bill to print or save as PDF, with CGST and SGST or IGST, and an "Order again" button
 - Order tracking, cancelling, wishlist, and reviews from people who had the herb delivered
 
 **For the shop owner**
@@ -69,7 +70,7 @@ Real orders and accounts need the full version below.
 3. Open `http://localhost/phpmyadmin`, choose **Import**, and pick `database/cleanherbs.sql`. This replaces any older `cleanherbs_db`.
 4. Open `http://localhost/cleanherbs/register.php` and create an account. **On your own computer, the first account becomes the admin.**
 
-Product pictures need PHP's GD extension to upload. If uploading fails, remove the `;` before `extension=gd` in `php.ini` and restart Apache. Discount codes to try: `HERBS10` and `WASHDAY`.
+Product pictures need PHP's GD extension to upload. If uploading fails, remove the `;` before `extension=gd` in `php.ini` and restart Apache. Discount codes to try: `HERBS10` and `WASHDAY`. The shop address, GST number, rate and HSN codes on the bill are samples in `includes/config.php`. Ask an accountant before you use them for a real business.
 
 **On a public server:** before you upload, copy `includes/config.local.example.php` to `includes/config.local.php`. Fill in the database login and a long, random `setup_code`. Register with that code to become the admin. Use HTTPS, and keep `config.local.php` out of GitHub. The `.htaccess` rules need Apache. On another server, block `includes`, `database`, `tests`, `tools`, `docs` and `.git` yourself.
 
@@ -77,10 +78,10 @@ If your database has a password, copy `includes/config.local.example.php` to `in
 
 ## Test it
 
-With a freshly imported database, run `node tests/shop-test.mjs http://localhost/cleanherbs/`. The 30 tests use the shop like real visitors: ordering, cancelling, two people racing for the last pack, forged forms, fake pictures, broken links, and the title and description of every page. Use a fresh database each time, because the tests reach the hourly limits.
+With a freshly imported database, run `node tests/shop-test.mjs http://localhost/cleanherbs/`. The 32 tests use the shop like real visitors: ordering, cancelling, two people racing for the last pack, forged forms, fake pictures, broken links, and the title and description of every page. Use a fresh database each time, because the tests reach the hourly limits.
 
 ## How it is made
 
-Plain PHP 8.1 or newer with PDO, MySQL, and hand-written CSS and JavaScript. There is no framework and nothing to build. The fonts, [Mukta](https://fonts.google.com/specimen/Mukta) and [Rozha One](https://fonts.google.com/specimen/Rozha+One), are stored in `assets/fonts` under the SIL Open Font License, so no page waits for another company. The powder burst is `assets/js/burst.js` and the 3D glass is `assets/js/mix.js`. Both are small files with no 3D library. The burst waits for the first picture, and the glass waits until you scroll. Both pause when they are off screen. Devices that cannot show them get a still picture and a normal list of steps. `tools/make-preview.mjs` makes the GitHub preview from the running shop, with the test checkout and the admin demo. It compares 185 demo pages and actions with the real shop, and stops if one of them differs.
+Plain PHP 8.1 or newer with PDO, MySQL, and hand-written CSS and JavaScript. There is no framework and nothing to build. The fonts, [Mukta](https://fonts.google.com/specimen/Mukta) and [Rozha One](https://fonts.google.com/specimen/Rozha+One), are stored in `assets/fonts` under the SIL Open Font License, so no page waits for another company. The powder burst is `assets/js/burst.js` and the 3D glass is `assets/js/mix.js`. Both are small files with no 3D library. The burst waits for the first picture, and the glass waits until you scroll. Both pause when they are off screen. Devices that cannot show them get a still picture and a normal list of steps. `tools/make-preview.mjs` makes the GitHub preview from the running shop, with the test checkout and the admin demo. It compares 190 demo pages and actions with the real shop, and stops if one of them differs.
 
 The first version was made in November 2025. It was rebuilt in January 2027 with AI coding tools.

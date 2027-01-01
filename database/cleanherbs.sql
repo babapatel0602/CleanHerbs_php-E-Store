@@ -87,6 +87,8 @@ CREATE TABLE orders (
   total DECIMAL(10,2) NOT NULL,
   coupon VARCHAR(30) NULL,
   status ENUM('Placed','Packed','Shipped','Delivered','Cancelled') NOT NULL DEFAULT 'Placed',
+  bill VARCHAR(16) NULL UNIQUE,
+  billed_at TIMESTAMP NULL DEFAULT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   KEY by_user (user_id), KEY by_time (created_at),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL

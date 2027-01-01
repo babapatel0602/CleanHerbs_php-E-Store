@@ -1,10 +1,8 @@
 <?php
 require __DIR__ . '/includes/functions.php';
 $number = asked('number');
-$order = run('SELECT * FROM orders WHERE number = ?', [$number])->fetch();
-// Only the person who placed the order, or an admin, may open it.
-$mine = $order && (in_array($number, $_SESSION['my_orders'] ?? [], true) || (user() && ($order['user_id'] === user()['id'] || user()['is_admin'])));
-if (!$mine) { flash('Enter the order number and email to see that order.', 'bad'); go('track.php'); }
+$order = my_order($number);
+if (!$order) { flash('Enter the order number and email to see that order.', 'bad'); go('track.php'); }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && posted('do') === 'cancel') {
     check_csrf();
     db()->beginTransaction();
@@ -30,7 +28,9 @@ require __DIR__ . '/includes/header.php';
   <?php if ($order['status'] === 'Cancelled'): ?><p style="margin:2rem 0"><b>This order was cancelled.</b></p>
   <?php else: ?><ol class="steps"><?php foreach ($steps as $i => $step): ?><li class="<?= $i <= $at ? 'done' : '' ?>"<?= $i === $at ? ' aria-current="step"' : '' ?>><?= $step ?></li><?php endforeach ?></ol><?php endif ?>
   <div class="split">
-    <div><ul class="lines"><?php foreach ($items as $item): ?><li<?= $item['slug'] ? ' style="' . e(colours($item)) . '"' : '' ?>><img src="<?= e(product_image($item)) ?>" alt="" width="96" height="96"><div><span class="line-name"><?= e($item['name']) ?></span><span class="soft"><?= size_label($item['grams']) ?>, <?= $item['quantity'] ?> <?= $item['quantity'] == 1 ? 'pack' : 'packs' ?></span><?php if ($order['status'] === 'Delivered' && $item['slug']): ?><br><a href="product.php?herb=<?= e($item['slug']) ?>#reviews">Write a review</a><?php endif ?></div><span class="line-price"><?= money($item['price'] * $item['quantity']) ?></span></li><?php endforeach ?></ul></div>
+    <div><ul class="lines"><?php foreach ($items as $item): ?><li<?= $item['slug'] ? ' style="' . e(colours($item)) . '"' : '' ?>><img src="<?= e(product_image($item)) ?>" alt="" width="96" height="96"><div><span class="line-name"><?= e($item['name']) ?></span><span class="soft"><?= size_label($item['grams']) ?>, <?= $item['quantity'] ?> <?= $item['quantity'] == 1 ? 'pack' : 'packs' ?></span><?php if ($order['status'] === 'Delivered' && $item['slug']): ?><br><a href="product.php?herb=<?= e($item['slug']) ?>#reviews">Write a review</a><?php endif ?></div><span class="line-price"><?= money($item['price'] * $item['quantity']) ?></span></li><?php endforeach ?></ul>
+      <?php if ($order['bill'] || $order['status'] === 'Cancelled'): ?><div class="order-tools no-print"><form method="post" action="api/cart.php" data-cart><?= csrf_field() ?><input type="hidden" name="do" value="again"><input type="hidden" name="number" value="<?= e($number) ?>"><button class="button">Order again</button></form><?php if ($order['bill']): ?><a class="button outline" href="bill.php?number=<?= e($number) ?>">See the GST bill</a><?php endif ?></div><p class="soft no-print">Ordering again uses today’s prices.</p>
+      <?php else: ?><p class="soft no-print order-tools">Your GST bill will be ready when the order is packed.</p><?php endif ?></div>
     <aside class="summary"><h2>Summary</h2>
       <dl class="totals"><div><dt>Items</dt><dd><?= money($order['subtotal']) ?></dd></div><?php if ($order['discount'] > 0): ?><div><dt>Discount (<?= e($order['coupon']) ?>)</dt><dd><?= money(-$order['discount']) ?></dd></div><?php endif ?><div><dt>Delivery</dt><dd><?= $order['delivery'] > 0 ? money($order['delivery']) : 'Free' ?></dd></div><div class="grand"><dt>Total</dt><dd><?= money($order['total']) ?></dd></div></dl>
       <p><b>Payment</b><br><?= $order['payment'] === 'cod' ? 'Cash on delivery' : 'Online payment (demo)' ?></p>

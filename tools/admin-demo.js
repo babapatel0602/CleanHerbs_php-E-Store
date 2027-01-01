@@ -67,7 +67,7 @@ ${!rows.length ? '<p class="soft">No orders here.</p>' : `<div class="scroll"><t
 <div class="cols wide-left"><section><h2>Packs</h2><table><thead><tr><th>Herb</th><th>Size</th><th>Price</th><th>Packs</th><th class="num">Total</th></tr></thead><tbody>${o.items.map((i) => `<tr><td>${e(i.name)}</td><td>${i.grams} g</td><td>${money(i.price)}</td><td>${i.quantity}</td><td class="num">${money(i.price * i.quantity)}</td></tr>`).join('')}</tbody>
 <tfoot><tr><td colspan="4">Items</td><td class="num">${money(o.subtotal)}</td></tr>${o.discount > 0 ? `<tr><td colspan="4">Discount, ${e(o.coupon)}</td><td class="num">${money(-o.discount)}</td></tr>` : ''}<tr><td colspan="4">Delivery</td><td class="num">${money(o.delivery)}</td></tr><tr><th colspan="4">Total</th><th class="num">${money(o.total)}</th></tr></tfoot></table></section>
 <section>${o.status !== 'Cancelled' ? `<h2>Status</h2><form method="post" class="inline"><select name="status" aria-label="Status">${STATUSES.map((name) => `<option${name === o.status ? ' selected' : ''}>${name}</option>`).join('')}</select><button class="button">Save</button></form>` : ''}
-<h2>Deliver to</h2><p>${e(o.name)}<br>${e(o.address)}<br>${e(o.city)}, ${e(o.state)} ${o.pincode}</p><p>${e(o.phone)}<br>${e(o.email)}</p>${o.note ? `<h2>Note</h2><p>${e(o.note)}</p>` : ''}<h2>Payment</h2><p>${o.payment === 'cod' ? 'Cash on delivery' : 'Online payment (demo)'}</p><p class="soft">Placed ${date('j F Y, g:i a', o.at)}</p></section></div>`];
+<h2>Deliver to</h2><p>${e(o.name)}<br>${e(o.address)}<br>${e(o.city)}, ${e(o.state)} ${o.pincode}</p><p>${e(o.phone)}<br>${e(o.email)}</p>${o.note ? `<h2>Note</h2><p>${e(o.note)}</p>` : ''}<h2>Payment</h2><p>${o.payment === 'cod' ? 'Cash on delivery' : 'Online payment (demo)'}</p>${o.bill || o.status !== 'Cancelled' ? `<h2>GST bill</h2><p>${o.bill ? `<a href="../bill.html?number=${o.number}">${o.bill}</a>` : 'It is made when you mark the order as packed.'}</p>` : ''}<p class="soft">Placed ${date('j F Y, g:i a', o.at)}</p></section></div>`];
   },
 
   products(state) {
@@ -123,12 +123,20 @@ export function render(page, query, state, now, draft) {
 /* ---------- The actions. Each one changes the data and says which page comes next ---------- */
 export const moveStock = (state, order, way) => { for (const item of order.items) { const size = state.products.find((p) => p.id === item.product)?.sizes[item.grams]; if (size) size.stock += way * item.quantity; } };
 
-export function act(page, query, form, state) {
+/** Gives an order the next bill number of this financial year, like give_bill() in includes/bill.php. */
+function giveBill(state, order, at) {
+  if (order.bill) return;
+  const day = new Date(at), year = day.getFullYear() - (day.getMonth() < 3 ? 1 : 0), start = `CH/${String(year).slice(-2)}-${String(year + 1).slice(-2)}/`;
+  const last = Math.max(0, ...state.orders.filter((o) => o.bill?.startsWith(start)).map((o) => Number(o.bill.slice(-5))));
+  order.bill = start + String(last + 1).padStart(5, '0'); order.billedAt = at;
+}
+
+export function act(page, query, form, state, now = Date.now()) {
   const say = (text, kind = 'ok') => state.flash.push({ text, kind }), get = (key, max = 255) => String(form.get(key) ?? '').trim().slice(0, max);
   if (page === 'order') {
     const order = state.orders.find((o) => o.id === Number(query.get('id'))), next = get('status');
     if (order.status === 'Cancelled') say('A cancelled order cannot be changed, because its stock has gone back on sale.', 'bad');
-    else if (STATUSES.includes(next) && next !== order.status) { order.status = next; if (next === 'Cancelled') moveStock(state, order, 1); say(`Order marked as ${next.toLowerCase()}.`); }
+    else if (STATUSES.includes(next) && next !== order.status) { order.status = next; if (next === 'Cancelled') moveStock(state, order, 1); if (['Packed', 'Shipped', 'Delivered'].includes(next)) giveBill(state, order, now); say(`Order marked as ${next.toLowerCase()}.`); }
     return { to: 'order.html?id=' + order.id };
   }
   if (page === 'reviews') {
@@ -191,6 +199,8 @@ export function makeOrder(state, person, random, at, more = {}) {
 export function fresh(data, now) {
   const state = structuredClone(data); state.flash = []; state.done = {}; state.started = now;
   for (const list of [state.orders, state.reviews, state.messages]) for (const item of list) { item.at = now - item.ago * 6e4; delete item.ago; }
+  const packed = state.orders.filter((o) => ['Packed', 'Shipped', 'Delivered'].includes(o.status)).map((o) => [o, o.at + Math.min(DAY, (now - o.at) / 2)]).sort((a, b) => a[1] - b[1]);
+  for (const [order, at] of packed) giveBill(state, order, Math.floor(at / 1000) * 1000);
   return state;
 }
 

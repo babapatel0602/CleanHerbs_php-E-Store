@@ -284,6 +284,49 @@ test('no link in the shop is broken', async () => {
   }
   assert.ok(seen.size > 40);
 });
+test('the GST bill adds up, is numbered in order and stays private', async () => {
+  const rupees = (text) => Number(text.replace(/[₹,]/g, '')), bills = [];
+  for (const [state, code] of [['Maharashtra', 'HERBS10'], ['Kerala', '']]) {
+    const visitor = new Visitor();
+    for (const [slug, quantity] of [['hibiscus', 1], ['turmeric', 2], ['neem', 1]]) await visitor.cart({ do: 'add', size: (await visitor.sizes(slug))[0].id, quantity });
+    if (code) await visitor.cart({ do: 'coupon', code });
+    const number = (await visitor.order({ state })).to.match(/CH\d{7}/)[0], page = 'bill.php?number=' + number;
+    assert.match((await visitor.open(page)).to, /order\.php/); // not packed yet
+    const id = (await admin.open('admin/orders.php?q=' + number)).text.match(/order\.php\?id=(\d+)/)[1];
+    await admin.send('admin/order.php?id=' + id, { status: 'Packed' });
+    await admin.send('admin/order.php?id=' + id, { status: 'Shipped' });
+    const { code: answer, text } = await visitor.open(page), all = [...text.matchAll(/<dt>([^<]+)<\/dt><dd>([^<]+)<\/dd>/g)].map(([, name, value]) => [name, rupees(value)]), sum = Object.fromEntries(all);
+    assert.equal(answer, 200); assert.match(text, /content="noindex"/);
+    const rows = [...text.match(/<tbody>([\s\S]*?)<\/tbody>/)[1].matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(([, row]) => [...row.matchAll(/class="num">([^<]+)/g)].map((m) => rupees(m[1])).slice(-3));
+    const add = (i) => Math.round(rows.reduce((total, row) => total + row[i] * 100, 0)) / 100, paid = rupees((await visitor.open('order.php?number=' + number)).text.match(/class="grand"><dt>Total<\/dt><dd>([^<]+)/)[1]);
+    assert.deepEqual([add(0), add(2)], [sum['Before GST'], sum.Total]); assert.equal(sum.Total, paid);
+    const tax = state === 'Kerala' ? [sum['IGST 5%']] : [sum['CGST 2.5%'], sum['SGST 2.5%']];
+    assert.equal(tax.length === 2 ? tax[0] : 0, tax.length === 2 ? tax[1] : 0);
+    assert.equal(Math.round(tax.reduce((a, b) => a + b) * 100), Math.round((sum.Total - sum['Before GST']) * 100)); assert.equal(add(1), Math.round(tax.reduce((a, b) => a + b) * 100) / 100);
+    assert.ok(Math.abs(sum['Before GST'] * 1.05 - sum.Total) < .05);
+    bills.push(text.match(/Bill <b>(CH\/\d\d-\d\d\/\d{5})<\/b>/)[1]);
+    assert.equal((await new Visitor().open(page)).to, 'track.php');
+    assert.ok((await admin.open('admin/order.php?id=' + id)).text.includes(bills.at(-1)));
+  }
+  assert.equal(Number(bills[1].slice(-5)), Number(bills[0].slice(-5)) + 1);
+});
+
+test('order again fills the cart, and says what is missing', async () => {
+  const visitor = new Visitor(), [rose] = await visitor.sizes('rose'), [musli] = await visitor.sizes('safed-musli');
+  await visitor.cart({ do: 'add', size: rose.id, quantity: 2 }); await visitor.cart({ do: 'add', size: musli.id, quantity: 1 });
+  const number = (await visitor.order()).to.match(/CH\d{7}/)[0];
+  const again = await visitor.cart({ do: 'again', number });
+  assert.deepEqual([again.count, again.error, again.added.length], [3, null, 2]);
+  assert.ok((await new Visitor().cart({ do: 'again', number })).error);
+  const edit = (await admin.open('admin/products.php')).text.match(/Safed musli<\/td>[\s\S]*?product\.php\?id=(\d+)/)[1], html = (await admin.open('admin/product.php?id=' + edit)).text;
+  const fields = Object.fromEntries([...html.matchAll(/<(?:input|textarea)[^>]* ?name="([\w[\]]+)"(?:[^>]*? value="([^"]*)"|[^>]*>([^<]*)<\/textarea>)/g)].filter(([, name]) => name !== 'csrf').map(([, name, value, text]) => [name, (value ?? text ?? '').replaceAll('&quot;', '"').replaceAll('&#039;', "'").replaceAll('&amp;', '&')]));
+  await admin.send('admin/product.php?id=' + edit, { ...fields, need: 'daily', active: 'on', 'stock[100]': 0 });
+  const other = new Visitor(); await other.send('track.php', { number, email: 'buyer@example.com' });
+  const part = await other.cart({ do: 'again', number });
+  assert.match(part.error, /Safed musli 100 g is sold out/); assert.deepEqual([part.count, part.added.length], [2, 1]);
+  await admin.send('admin/product.php?id=' + edit, { ...fields, need: 'daily', active: 'on' });
+});
+
 test('one visitor cannot flood the shop with orders', async () => {
   const visitor = new Visitor(), [size] = await visitor.sizes('tulsi');
   let blocked = false;

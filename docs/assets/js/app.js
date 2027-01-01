@@ -46,7 +46,7 @@ document.addEventListener('click', (event) => {
   }
 });
 
-$('[data-print]')?.addEventListener('click', () => print());
+document.addEventListener('click', (event) => { if (event.target.closest('[data-print]')) print(); });
 
 /* ---------- Cart ---------- */
 const drawer = $('[data-drawer]');
@@ -70,17 +70,18 @@ document.addEventListener('submit', async (event) => {
   event.preventDefault();
   const button = event.submitter;
   const body = new FormData(form, button);
-  const inPage = Boolean(form.closest('.plain')); // the full cart and checkout pages
+  const again = body.get('do') === 'again'; // everything from an earlier order
+  const inPage = Boolean(form.closest('.plain')) && !again; // the full cart and checkout pages
   button?.setAttribute('disabled', '');
   try {
     const data = await ask(form.action, body);
     if (inPage) { if (data.error) sessionStorage.note = data.error; location.reload(); return; }
     if (data.drawer) showCart(data);
-    if (data.error) toast(data.error, true);
-    else if (['add', 'bundle'].includes(body.get('do'))) {
+    if (data.error && !(again && data.added?.length)) toast(data.error, true);
+    else if (again || ['add', 'bundle'].includes(body.get('do'))) {
       if (data.added?.length) track('add_to_cart', { currency: 'INR', value: data.added.reduce((sum, item) => sum + item.price * item.quantity, 0), items: data.added });
       dust(button);
-      setTimeout(() => { if (!$('#cart').open) $('#cart').showModal(); }, calm ? 0 : 520);
+      setTimeout(() => { if (!$('#cart').open) $('#cart').showModal(); if (data.error) toast(data.error, true); }, calm ? 0 : 520);
     }
   } catch { toast('That did not work. Please check your connection and try again.', true); }
   button?.removeAttribute('disabled');

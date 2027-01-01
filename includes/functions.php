@@ -21,6 +21,8 @@ send_safety_headers();
 
 const NEEDS = ['hair' => 'Hair', 'skin' => 'Skin', 'daily' => 'Daily wellness'];
 const STATUSES = ['Placed', 'Packed', 'Shipped', 'Delivered', 'Cancelled'];
+// Each state with its GST code
+const STATE_CODES = ['Andhra Pradesh' => '37', 'Arunachal Pradesh' => '12', 'Assam' => '18', 'Bihar' => '10', 'Chhattisgarh' => '22', 'Delhi' => '07', 'Goa' => '30', 'Gujarat' => '24', 'Haryana' => '06', 'Himachal Pradesh' => '02', 'Jammu and Kashmir' => '01', 'Jharkhand' => '20', 'Karnataka' => '29', 'Kerala' => '32', 'Ladakh' => '38', 'Madhya Pradesh' => '23', 'Maharashtra' => '27', 'Manipur' => '14', 'Meghalaya' => '17', 'Mizoram' => '15', 'Nagaland' => '13', 'Odisha' => '21', 'Puducherry' => '34', 'Punjab' => '03', 'Rajasthan' => '08', 'Sikkim' => '11', 'Tamil Nadu' => '33', 'Telangana' => '36', 'Tripura' => '16', 'Uttar Pradesh' => '09', 'Uttarakhand' => '05', 'West Bengal' => '19', 'Andaman and Nicobar Islands' => '35', 'Chandigarh' => '04', 'Dadra and Nagar Haveli and Daman and Diu' => '26', 'Lakshadweep' => '31'];
 const STATES = ['Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Ladakh', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Lakshadweep'];
 
 // Ready-made sets on the home page. Each one adds 100 g of every herb in it.
@@ -384,6 +386,14 @@ function cart(): array
         'left_for_free' => max(0, $config['free_delivery_from'] - $after),
         'progress' => min(100, round($after / $config['free_delivery_from'] * 100)),
     ];
+}
+
+/** The order with this number, but only for the person who placed it, or an admin. */
+function my_order(string $number): ?array
+{
+    $order = run('SELECT * FROM orders WHERE number = ?', [$number])->fetch();
+    $mine = $order && (in_array($number, $_SESSION['my_orders'] ?? [], true) || (user() && ($order['user_id'] === user()['id'] || user()['is_admin'])));
+    return $mine ? $order : null;
 }
 
 /** Returns an error message, or null if it worked. */

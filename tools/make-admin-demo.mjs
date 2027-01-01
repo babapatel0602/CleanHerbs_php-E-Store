@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
 
-export const VERSION = 2; // a higher number gives every visitor fresh demo data
+export const VERSION = 3; // a higher number gives every visitor fresh demo data
 export const coupons = [{ code: 'HERBS10', kind: 'percent', amount: 10, min_total: 300, active: 1 }, { code: 'WASHDAY', kind: 'flat', amount: 50, min_total: 400, active: 1 }, { code: 'RAIN15', kind: 'percent', amount: 15, min_total: 600, active: 0 }];
 const stock = { 1: [31, 12, 3], 2: [5, 18, 4], 3: [27, 16, 9], 4: [22, 11, 8], 5: [34, 14, 7], 6: [19, 2, 10], 7: [41, 20, 12], 8: [16, 9, 6], 9: [24, 13, 11], 10: [14, 1, 0], 11: [29, 15, 4], 12: [8, 6, 5] }; // packs of 100, 250 and 500 g
 const OUT = 'docs/admin/';
@@ -88,13 +88,13 @@ const data = { version: VERSION, products, orders: maker.orders, reviews, messag
 const now = Math.floor(Date.now() / 1000) * 1000, state = fresh(data, now), q = sqlText;
 const time = (at) => new Date(at + 198e5).toISOString().slice(0, 19).replace('T', ' ');
 runSql([
-  ...state.orders.flatMap((o) => [`INSERT INTO orders (id, number, name, email, phone, address, city, state, pincode, note, payment, subtotal, discount, delivery, total, coupon, status, created_at) VALUES (${[o.id, o.number, o.name, o.email, o.phone, o.address, o.city, o.state, o.pincode, o.note, o.payment, o.subtotal, o.discount, o.delivery, o.total, o.coupon, o.status, time(o.at)].map(q)});`,
+  ...state.orders.flatMap((o) => [`INSERT INTO orders (id, number, name, email, phone, address, city, state, pincode, note, payment, subtotal, discount, delivery, total, coupon, status, bill, billed_at, created_at) VALUES (${[o.id, o.number, o.name, o.email, o.phone, o.address, o.city, o.state, o.pincode, o.note, o.payment, o.subtotal, o.discount, o.delivery, o.total, o.coupon, o.status, o.bill ?? null, o.bill ? time(o.billedAt) : null, time(o.at)].map(q)});`,
     ...o.items.map((i) => `INSERT INTO order_items (order_id, product_id, size_id, name, grams, price, quantity) SELECT ${o.id}, product_id, id, ${q(i.name)}, grams, ${i.price}, ${i.quantity} FROM product_sizes WHERE product_id = ${i.product} AND grams = ${i.grams};`)]),
   ...state.reviews.flatMap((r) => [`INSERT INTO users (name, email, password) VALUES (${q(r.who)}, ${q('review' + r.id + '@example.com')}, 'x');`, `INSERT INTO reviews (id, product_id, user_id, rating, body, status, created_at) VALUES (${[r.id, r.product].map(q)}, LAST_INSERT_ID(), ${[r.rating, r.body, r.status, time(r.at)].map(q)});`]),
   ...state.messages.map((m) => `INSERT INTO messages (id, name, email, body, done, created_at) VALUES (${[m.id, m.name, m.email, m.body, m.done, time(m.at)].map(q)});`)]);
 
 /* ---------- Is every demo page the same as the real one? ---------- */
-const even = (html) => html.replace(/<input type="hidden" name="csrf"[^>]*>/g, '').replace(/((?:href|action)="[\w-]+)\.php/g, '$1.html').replace(/\s+/g, ' ').replace(/ ?(<\/?[a-z][^>]*?) ?(\/?>) ?/g, '$1$2').trim();
+const even = (html) => html.replace(/<input type="hidden" name="csrf"[^>]*>/g, '').replace(/((?:href|action)="(?:\.\.\/)?[\w-]+)\.php/g, '$1.html').replace(/\s+/g, ' ').replace(/ ?(<\/?[a-z][^>]*?) ?(\/?>) ?/g, '$1$2').trim();
 let compared = 0;
 async function same(page, search = '', real, draft) {
   real ??= await open(`admin/${page}.php${search}`); compared++;
@@ -158,6 +158,13 @@ await put({ do: 'coupon', code: 'RAIN15' }); await checkout('a code that the own
 await buy('an empty form', blank); await buy('mistakes in the form', { ...asha, email: 'asha@', phone: '12345', pincode: '01234', address: 'Home', state: 'Atlantis' });
 const order = await buy('a good order', asha), { id } = await placed(order.number);
 for (const status of ['Packed', 'Shipped', 'Delivered']) { await both('order', '?id=' + id, { status }); check(status, await guest('order.php?number=' + order.number), test.orderPage(state, order)); }
+check('the bill, inside the state, with a discount', await guest('bill.php?number=' + order.number), test.billPage(state, order));
+const far = { ...asha, name: 'Nina Joseph', city: 'Kochi', state: 'Kerala', pincode: '682001', payment: 'cod' };
+await put({ do: 'add', size: sizeOf('turmeric', 100), quantity: 1 }); await put({ do: 'add', size: sizeOf('neem', 100), quantity: 1 });
+const small = await buy('a small order to another state', far); await both('order', '?id=' + (await placed(small.number)).id, { status: 'Packed' });
+check('the bill, to another state, with delivery', await guest('bill.php?number=' + small.number), test.billPage(state, small)); await open('admin/index.php');
+const repeat = await put({ do: 'again', number: order.number }); await checkout('ordering everything again'); if (!repeat.added.length) throw new Error('Order again added nothing.');
+box.emptyCart(); for (const { id } of box.previewCart().items) throw new Error('The cart is not empty: ' + id); while ((await guest('checkout.php')).includes('<h1>Checkout</h1>')) for (const [, id] of (await guest('cart.php')).matchAll(/name="size" value="(\d+)"/g)) await guest('api/cart.php', { do: 'set', size: id, quantity: 0 });
 await put({ do: 'add', size: sizeOf('turmeric', 500), quantity: 1 }); await put({ do: 'add', size: sizeOf('rose', 100), quantity: 3 });
 const second = await buy('a second order', { ...asha, payment: 'cod', note: '' }); test.cancelOrder(state, second);
 check('the customer cancels', await guest('order.php?number=' + second.number, { do: 'cancel' }), test.orderPage(state, second));

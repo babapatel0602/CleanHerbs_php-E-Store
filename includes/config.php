@@ -9,6 +9,13 @@ return array_merge([
     'db_pass' => '',       // XAMPP default
     'free_delivery_from' => 499,
     'delivery_fee' => 49,
+    // For the GST bill. These are samples. Ask an accountant for the right rate and HSN codes
+    'shop_address' => '12 Sample Street, Pune',
+    'shop_state' => 'Maharashtra',
+    'shop_pincode' => '411001',
+    'gstin' => '27ABCDE1234F1Z5 (sample)',
+    'gst_rate' => 5,       // percent, already inside the prices
+    'hsn' => ['turmeric' => '0910', 'other' => '1211'],
     'ga4_id' => '',        // your Google Analytics 4 ID, like G-ABC123. Empty means no tracking
     'setup_code' => '',    // needed to create the admin account on a public server. See README
     'show_errors' => false,

@@ -1,11 +1,13 @@
-// Checkout, order and tracking pages for the GitHub preview, which has no PHP or database.
-// They show the same pages as checkout.php, order.php and track.php. An order goes into the same made-up data
+// Checkout, order, bill and tracking pages for the GitHub preview, which has no PHP or database.
+// They show the same pages as checkout.php, order.php, bill.php and track.php. An order goes into the same made-up data
 // as the admin demo, so the "shop owner" sees it arrive. Nothing is sent anywhere.
 // tools/make-admin-demo.mjs compares these pages with the real ones, and stops if they differ.
 import { STATUSES, date, e, money, moveStock, openStore } from './admin/demo.js';
 
 const STATES = ['Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Ladakh', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Lakshadweep'];
 const FIELDS = { name: 100, email: 190, phone: 15, address: 255, city: 80, state: 80, pincode: 6, note: 300, payment: 10 };
+const STATE_CODES = { 'Andhra Pradesh': '37', 'Arunachal Pradesh': '12', Assam: '18', Bihar: '10', Chhattisgarh: '22', Delhi: '07', Goa: '30', Gujarat: '24', Haryana: '06', 'Himachal Pradesh': '02', 'Jammu and Kashmir': '01', Jharkhand: '20', Karnataka: '29', Kerala: '32', Ladakh: '38', 'Madhya Pradesh': '23', Maharashtra: '27', Manipur: '14', Meghalaya: '17', Mizoram: '15', Nagaland: '13', Odisha: '21', Puducherry: '34', Punjab: '03', Rajasthan: '08', Sikkim: '11', 'Tamil Nadu': '33', Telangana: '36', Tripura: '16', 'Uttar Pradesh': '09', Uttarakhand: '05', 'West Bengal': '19', 'Andaman and Nicobar Islands': '35', Chandigarh: '04', 'Dadra and Nagar Haveli and Daman and Diu': '26', Lakshadweep: '31' };
+const SHOP = { address: '12 Sample Street, Pune', state: 'Maharashtra', pincode: '411001', gstin: '27ABCDE1234F1Z5 (sample)', rate: 5, hsn: { turmeric: '0910', other: '1211' } }; // as in includes/config.php
 const colours = (p) => `--field:${e(p.color_field)};--pigment:${e(p.color_pigment)};--ink:${e(p.color_ink)}`;
 const picture = (p) => p?.picture ?? (p?.image ? 'assets/img/products/' + e(p.image) : 'assets/img/no-image.svg');
 const packs = (n) => `${n} ${n === 1 ? 'pack' : 'packs'}`;
@@ -39,12 +41,46 @@ export function orderPage(state, order, isNew) {
   return `<section class="plain"><h1>${isNew ? 'Thank you, ' + e(order.name.split(' ')[0]) : 'Order ' + order.number}</h1>
 <p>Order <b>${order.number}</b>, placed on ${date('j F Y', order.at)}.${isNew ? ' Keep this number to track it.' : ''}</p>
 ${order.status === 'Cancelled' ? '<p style="margin:2rem 0"><b>This order was cancelled.</b></p>' : `<ol class="steps">${steps.map((step, i) => `<li class="${i <= at ? 'done' : ''}"${i === at ? ' aria-current="step"' : ''}>${step}</li>`).join('')}</ol>`}
-<div class="split"><div><ul class="lines">${order.items.map((i) => { const p = state.products.find((x) => x.id === i.product); return `<li${p ? ` style="${colours(p)}"` : ''}><img src="${picture(p)}" alt="" width="96" height="96"><div><span class="line-name">${e(i.name)}</span><span class="soft">${i.grams} g, ${packs(i.quantity)}</span>${order.status === 'Delivered' && p?.slug ? `<br><a href="herb-${e(p.slug)}.html#reviews">Write a review</a>` : ''}</div><span class="line-price">${money(i.price * i.quantity)}</span></li>`; }).join('')}</ul></div>
+<div class="split"><div><ul class="lines">${order.items.map((i) => { const p = state.products.find((x) => x.id === i.product); return `<li${p ? ` style="${colours(p)}"` : ''}><img src="${picture(p)}" alt="" width="96" height="96"><div><span class="line-name">${e(i.name)}</span><span class="soft">${i.grams} g, ${packs(i.quantity)}</span>${order.status === 'Delivered' && p?.slug ? `<br><a href="herb-${e(p.slug)}.html#reviews">Write a review</a>` : ''}</div><span class="line-price">${money(i.price * i.quantity)}</span></li>`; }).join('')}</ul>
+${order.bill || order.status === 'Cancelled' ? `<div class="order-tools no-print"><form method="post" action="api/cart.php" data-cart><input type="hidden" name="do" value="again"><input type="hidden" name="number" value="${order.number}"><button class="button">Order again</button></form>${order.bill ? `<a class="button outline" href="bill.html?number=${order.number}">See the GST bill</a>` : ''}</div><p class="soft no-print">Ordering again uses today’s prices.</p>` : '<p class="soft no-print order-tools">Your GST bill will be ready when the order is packed.</p>'}</div>
 <aside class="summary"><h2>Summary</h2><dl class="totals"><div><dt>Items</dt><dd>${money(order.subtotal)}</dd></div>${order.discount > 0 ? `<div><dt>Discount (${e(order.coupon)})</dt><dd>${money(-order.discount)}</dd></div>` : ''}<div><dt>Delivery</dt><dd>${order.delivery > 0 ? money(order.delivery) : 'Free'}</dd></div><div class="grand"><dt>Total</dt><dd>${money(order.total)}</dd></div></dl>
 <p><b>Payment</b><br>${order.payment === 'cod' ? 'Cash on delivery' : 'Online payment (demo)'}</p>
 <p style="margin-top:1rem"><b>Deliver to</b><br>${e(order.name)}<br>${e(order.address)}<br>${e(order.city)}, ${e(order.state)} ${e(order.pincode)}<br>${e(order.phone)}</p>
 <p class="no-print" style="margin-top:1.4rem"><button class="text" style="padding-left:0" data-print>Print</button></p>
 ${order.status === 'Placed' ? '<form method="post" class="no-print"><input type="hidden" name="do" value="cancel"><button class="text" style="padding-left:0">Cancel this order</button></form>' : ''}</aside></div></section>`;
+}
+
+/** Every line of the bill, in paise. The same sums as bill_lines() in includes/bill.php. */
+function billLines(state, order) {
+  const paise = (rupees) => Math.round(rupees * 100), { rate, hsn } = SHOP, subtotal = paise(order.subtotal); let left = paise(order.discount);
+  const lines = order.items.map((i, n) => {
+    const full = paise(i.price) * i.quantity, off = n === order.items.length - 1 ? left : Math.round(paise(order.discount) * full / subtotal); left -= off;
+    return { name: `${i.name}, ${i.grams} g`, hsn: hsn[state.products.find((p) => p.id === i.product)?.slug] ?? hsn.other, quantity: i.quantity, price: paise(i.price), off, total: full - off };
+  });
+  if (order.delivery > 0) lines.push({ name: 'Delivery', hsn: '', quantity: 1, price: paise(order.delivery), off: 0, total: paise(order.delivery) });
+  for (const line of lines) { line.tax = order.state === SHOP.state ? 2 * Math.round(line.total * rate / (200 + 2 * rate)) : Math.round(line.total * rate / (100 + rate)); line.before = line.total - line.tax; }
+  return lines;
+}
+
+function inWords(paise) {
+  const small = ',one,two,three,four,five,six,seven,eight,nine,ten,eleven,twelve,thirteen,fourteen,fifteen,sixteen,seventeen,eighteen,nineteen'.split(','), tens = ',,twenty,thirty,forty,fifty,sixty,seventy,eighty,ninety'.split(',');
+  const say = (n) => { for (const [size, name] of [[1e7, 'crore'], [1e5, 'lakh'], [1e3, 'thousand'], [100, 'hundred']]) if (n >= size) return `${say(Math.floor(n / size))} ${name} ${say(n % size)}`.trim(); return n < 20 ? small[n] : tens[Math.floor(n / 10)] + (n % 10 ? '-' + small[n % 10] : ''); };
+  const rupees = Math.floor(paise / 100), text = (rupees ? say(rupees) : 'zero') + (rupees === 1 ? ' rupee' : ' rupees') + (paise % 100 ? ` and ${say(paise % 100)} paise` : '') + ' only';
+  return text[0].toUpperCase() + text.slice(1);
+}
+
+export function billPage(state, order) {
+  const lines = billLines(state, order), sum = (what) => lines.reduce((total, line) => total + line[what], 0), rupees = (paise) => money(paise / 100), { rate } = SHOP, cut = order.discount > 0, num = (text) => `<td class="num">${text}</td>`;
+  return `<section class="plain bill"><p class="no-print bill-tools"><a href="order.html?number=${order.number}">Back to the order</a><button class="button" data-print>Print or save as PDF</button></p>
+${order.status === 'Cancelled' ? '<p><b>This order was cancelled.</b></p>' : ''}
+<div class="bill-head"><div><p class="logo">Clean Herbs</p><p>${SHOP.address}<br>${SHOP.state} (${STATE_CODES[SHOP.state]}) ${SHOP.pincode}<br>GSTIN ${SHOP.gstin}</p></div>
+<div><h1>Tax invoice</h1><p>Bill <b>${order.bill}</b><br>Date ${date('j F Y', order.billedAt)}<br>Order ${order.number}</p></div></div>
+<div class="bill-head"><div><h2>Bill and deliver to</h2><p>${e(order.name)}<br>${e(order.address)}<br>${e(order.city)}, ${e(order.state)} ${e(order.pincode)}<br>${e(order.phone)}</p></div>
+<div><h2>Place of supply</h2><p>${e(order.state)} (${STATE_CODES[order.state] ?? ''})</p><h2>Payment</h2><p>${order.payment === 'cod' ? 'Cash on delivery' : 'Online payment (demo)'}</p></div></div>
+<div class="scroll"><table class="table"><thead><tr><th>Item</th><th>HSN</th><th class="num">Packs</th><th class="num">Price</th>${cut ? '<th class="num">Discount</th>' : ''}<th class="num">Before GST</th><th class="num">GST ${rate}%</th><th class="num">Total</th></tr></thead>
+<tbody>${lines.map((line) => `<tr><td>${e(line.name)}</td><td>${line.hsn}</td>${num(line.quantity)}${num(rupees(line.price))}${cut ? num(rupees(line.off)) : ''}${num(rupees(line.before))}${num(rupees(line.tax))}${num(rupees(line.total))}</tr>`).join('')}</tbody></table></div>
+<div class="bill-sum"><p><b>In words</b><br>${inWords(sum('total'))}</p><dl class="totals"><div><dt>Before GST</dt><dd>${rupees(sum('before'))}</dd></div>${order.state === SHOP.state ? ['CGST', 'SGST'].map((name) => `<div><dt>${name} ${rate / 2}%</dt><dd>${rupees(sum('tax') / 2)}</dd></div>`).join('') : `<div><dt>IGST ${rate}%</dt><dd>${rupees(sum('tax'))}</dd></div>`}<div class="grand"><dt>Total</dt><dd>${rupees(sum('total'))}</dd></div></dl></div>
+<p class="soft">This is a sample bill from a demo shop. The GST number is not real, and this is not a valid tax invoice.</p></section>`;
 }
 
 export function trackPage(form = {}, error = '') {
@@ -103,16 +139,20 @@ async function begin() {
       title('Order ' + number);
       main.innerHTML = strip(order.status === 'Cancelled' ? 'The shop owner can see that this order was cancelled, and the packs are back in stock.' : order.status === 'Placed' ? '<b>Now be the shop owner.</b> This order is waiting in the admin demo. Change its status there, and this page changes too.' : '<b>The shop owner changed this order.</b> This page follows the admin demo by itself.', `<a href="admin/order.html?id=${order.id}" target="_blank">Open it as the owner</a>`) + orderPage(store.state, order, query.has('new') && order.status === 'Placed');
     },
+    bill() { // the owner opens bills from the admin demo too, so every made-up order is allowed here
+      const number = new URLSearchParams(location.search).get('number'), order = store.state.orders.find((o) => o.number === number);
+      if (!order?.bill) return location.replace(order && mine().includes(number) ? 'order.html?number=' + number : 'track.html');
+      title('Bill ' + order.bill); main.innerHTML = billPage(store.state, order);
+    },
     track(form, error) { title('Track an order'); main.innerHTML = trackPage(form, error); },
   };
 
   document.addEventListener('click', (event) => {
-    if (event.target.closest('[data-print]')) print();
     if (event.target.closest('[data-fill]')) { const { phone, ...person } = store.people[Math.floor(Math.random() * store.people.length)]; draft = { ...draft, ...person, phone: '9999999999' }; sessionStorage.setItem('checkout', JSON.stringify(draft)); views.checkout(); }
   });
   main.addEventListener('input', (event) => { if (page === 'checkout' && event.target.form?.matches('.form')) { draft = Object.fromEntries(new FormData(event.target.form)); sessionStorage.setItem('checkout', JSON.stringify(draft)); } });
   main.addEventListener('submit', (event) => {
-    if (event.target.matches('[data-cart]')) return; // app.js looks after the discount code
+    if (event.target.matches('[data-cart]')) return; // app.js looks after the discount code and "Order again"
     event.preventDefault(); const data = new FormData(event.target); store.load();
     if (page === 'checkout') {
       const { form, errors } = readForm(data), cart = previewCart(); draft = form; if (Object.keys(errors).length || !cart.items.length) return views.checkout(errors);
