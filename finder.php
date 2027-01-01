@@ -33,6 +33,7 @@ if ($result): ?>
 <?php else: ?>
 <form class="finder" data-finder>
   <div>
+  <h1 class="sr">Herb finder</h1>
   <?php foreach ($questions as $key => [$question, $colour, $options]): ?>
   <fieldset data-field="<?= $colour ?>"><legend><?= $question ?></legend><div class="answers"><?php foreach ($options as $value => $label): ?><label><input type="radio" name="<?= $key ?>" value="<?= $value ?>"><span><?= $label ?></span></label><?php endforeach ?></div></fieldset>
   <?php endforeach ?>

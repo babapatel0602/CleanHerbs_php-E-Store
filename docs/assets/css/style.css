@@ -147,6 +147,15 @@ html.pour .top { view-transition-name: none; transition: none; }
 @keyframes drift { from { transform: scale(1.16) translateY(-5%); } to { transform: scale(1.16) translateY(5%); } }
 @keyframes turn { from { transform: scale(1.3) rotate(-5deg); } to { transform: scale(1.12) rotate(3deg); } }
 
+/* How to use it, over a close view of the powder */
+.use { position: relative; display: grid; align-items: end; min-height: min(80svh, 44rem); overflow: hidden; color: #fff; background: var(--ink); }
+.use.bare { min-height: 0; }
+.use img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.use::after { content: ''; position: absolute; inset: 0; background: linear-gradient(75deg, color-mix(in srgb, var(--ink), transparent 6%) 12%, color-mix(in srgb, var(--ink), transparent 35%) 42%, transparent 72%); }
+.use div { position: relative; z-index: 1; padding: clamp(2.5rem, 6vw, 5rem) var(--pad); max-width: 44rem; }
+.use p { margin-top: 1.1rem; font-size: clamp(1.2rem, 1.9vw, 1.5rem); line-height: 1.5; }
+@supports (animation-timeline: view()) { .use img { animation: drift linear both; animation-timeline: view(); } }
+
 /* Sets */
 .sets { padding: clamp(3.5rem, 8vw, 6.5rem) var(--pad); }
 .sets-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3rem 2rem; margin-top: 2.5rem; }
@@ -377,8 +386,10 @@ html:not(.js) .finder-herbs { display: none; }
   .needs a { grid-template-columns: 1fr auto; }
   .needs-list { grid-column: 1 / -1; text-align: left; margin-top: -.4rem; }
   .needs-dots i { width: 1.7rem; height: 1.7rem; margin-left: -.7rem; }
-  .sets-grid, .split, .about-top, .make { grid-template-columns: 1fr; }
+  .sets-grid, .split, .about-top, .make { grid-template-columns: minmax(0, 1fr); }
   .set-images { height: 62vw; }
+  .use { min-height: 78svh; }
+  .use::after { background: linear-gradient(transparent 10%, color-mix(in srgb, var(--ink), transparent 10%) 62%); }
   .story { align-items: end; }
   .story::after { background: linear-gradient(transparent, rgb(20 26 14 / .9) 60%); }
   .pd { grid-template-columns: 1fr; background: none; }

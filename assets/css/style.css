@@ -386,7 +386,7 @@ html:not(.js) .finder-herbs { display: none; }
   .needs a { grid-template-columns: 1fr auto; }
   .needs-list { grid-column: 1 / -1; text-align: left; margin-top: -.4rem; }
   .needs-dots i { width: 1.7rem; height: 1.7rem; margin-left: -.7rem; }
-  .sets-grid, .split, .about-top, .make { grid-template-columns: 1fr; }
+  .sets-grid, .split, .about-top, .make { grid-template-columns: minmax(0, 1fr); }
   .set-images { height: 62vw; }
   .use { min-height: 78svh; }
   .use::after { background: linear-gradient(transparent 10%, color-mix(in srgb, var(--ink), transparent 10%) 62%); }
