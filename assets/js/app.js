@@ -13,6 +13,9 @@ for (const note of $$('[data-track]')) {
   track(note.dataset.track, data);
 }
 
+/** Waits until the browser has finished painting the page, so 3D never makes it stutter. */
+const quiet = () => new Promise((run) => setTimeout(() => window.requestIdleCallback ? requestIdleCallback(run, { timeout: 1500 }) : run(), 850));
+
 /* ---------- Messages ---------- */
 function toast(text, bad = false) {
   const note = document.createElement('p');
@@ -153,7 +156,6 @@ if (hero) {
   // The pouch picture comes first. Only then does the powder load.
   if (!calm && 'WebGL2RenderingContext' in window && !navigator.connection?.saveData) {
     // It also waits until the heading has settled, because the browser is busy painting the page before that.
-    const quiet = () => new Promise((run) => setTimeout(() => window.requestIdleCallback ? requestIdleCallback(run, { timeout: 1500 }) : run(), 850));
     $('[data-hero-image]').decode().then(quiet).then(() => import(new URL(hero.dataset.burst, document.baseURI))).then((powder) => powder.start(hero, $('.colour-card'))).then((pop) => { burst = pop; }).catch((problem) => console.warn(problem));
   }
 }
@@ -226,7 +228,8 @@ document.addEventListener('input', async ({ target }) => { // on the checkout pa
 /* ---------- Product page ---------- */
 const buy = $('.pd-buy');
 if (buy) {
-  const quantity = $('[name=quantity]', buy);
+  const quantity = $('[name=quantity]', buy), box = $('[data-heap]', buy), words = $('[data-heap-words]', buy);
+  let pile, grams; // pile changes the 3D heap, once it has loaded
   const update = () => {
     const size = $('[name=size]:checked', buy);
     const stock = Number(size.dataset.stock);
@@ -236,12 +239,23 @@ if (buy) {
     const total = Number(size.dataset.price.replace(/[₹,]/g, '')) * quantity.value;
     $('[data-price-now]', buy).textContent = '₹' + total.toLocaleString('en-IN', { minimumFractionDigits: total % 1 ? 2 : 0 });
     $('[data-stock-note]', buy).textContent = stock <= 5 ? `Only ${stock} left` : '';
+    grams = size.dataset.grams * quantity.value;
+    const spoons = grams / 3, step = spoons < 100 ? 5 : spoons < 1000 ? 10 : 100; // the same sum as spoon_words() in functions.php
+    words.textContent = `${grams < 1000 ? grams + ' g' : grams / 1000 + ' kg'} is about ${(Math.round(spoons / step) * step).toLocaleString('en-US')} teaspoons.`;
+    pile?.(grams);
   };
   const [less, more] = $$('[data-stepper] button', buy);
   less.onclick = () => { quantity.value = Math.max(1, quantity.value - 1); update(); };
   more.onclick = () => { quantity.value = Math.min(quantity.max, Number(quantity.value) + 1); update(); };
   buy.addEventListener('change', update);
   update();
+  const plain = (problem) => { if (problem) console.warn(problem); box.classList.add('only-words'); };
+  if (!('WebGL2RenderingContext' in window) || navigator.connection?.saveData) plain();
+  else new IntersectionObserver(([entry], watcher) => {
+    if (!entry.isIntersecting) return;
+    watcher.disconnect();
+    quiet().then(() => import(new URL(box.dataset.heap, document.baseURI))).then((heap) => heap.start(box, grams)).then((change) => { pile = change; pile(grams); }).catch(plain);
+  }, { rootMargin: '200px 0px' }).observe(box);
 }
 document.addEventListener('submit', async (event) => {
   const form = event.target.closest('[data-wish]');

@@ -109,6 +109,14 @@ function size_label(int|string $grams): string
     return $grams . ' g';
 }
 
+/** "250 g is about 85 teaspoons." A level teaspoon of herb powder weighs about 3 g. */
+function spoon_words(int $grams): string
+{
+    $spoons = $grams / 3;
+    $step = $spoons < 100 ? 5 : ($spoons < 1000 ? 10 : 100);
+    return ($grams < 1000 ? $grams . ' g' : $grams / 1000 . ' kg') . ' is about ' . number_format(round($spoons / $step) * $step) . ' teaspoons.';
+}
+
 function go(string $to): never
 {
     header('Location: ' . $to);

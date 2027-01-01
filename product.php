@@ -63,10 +63,11 @@ require __DIR__ . '/includes/header.php';
       <?= csrf_field() ?><input type="hidden" name="do" value="add">
       <fieldset class="sizes"><legend>Pack size</legend>
         <?php foreach ($sizes as $size): ?>
-        <label><input type="radio" name="size" value="<?= $size['id'] ?>" data-price="<?= money($size['price']) ?>" data-stock="<?= $size['stock'] ?>"<?= $size['id'] === $chosen['id'] ? ' checked' : '' ?><?= $size['stock'] < 1 ? ' disabled' : '' ?>>
+        <label><input type="radio" name="size" value="<?= $size['id'] ?>" data-price="<?= money($size['price']) ?>" data-stock="<?= $size['stock'] ?>" data-grams="<?= (int) $size['grams'] ?>"<?= $size['id'] === $chosen['id'] ? ' checked' : '' ?><?= $size['stock'] < 1 ? ' disabled' : '' ?>>
           <span><b><?= size_label($size['grams']) ?></b><small><?= $size['stock'] < 1 ? 'Sold out' : money($size['price']) ?></small></span></label>
         <?php endforeach ?>
       </fieldset>
+      <div class="heap" data-heap="assets/js/heap.js?v=<?= filemtime(__DIR__ . '/assets/js/heap.js') ?>"><p data-heap-words><?= spoon_words((int) $chosen['grams']) ?></p></div>
       <p class="pd-stock" data-stock-note aria-live="polite"><?= $chosen['stock'] <= 5 ? 'Only ' . $chosen['stock'] . ' left' : '' ?></p>
       <div class="pd-row">
         <div class="stepper big" data-stepper><button type="button" aria-label="One less">&minus;</button><input name="quantity" type="number" value="1" min="1" max="<?= min(20, $chosen['stock']) ?>" aria-label="Quantity" inputmode="numeric"><button type="button" aria-label="One more">+</button></div>

@@ -211,6 +211,16 @@ test('the home page opens with a powder burst that knows every pouch photo', asy
   assert.ok(!/https?:\/\/|eval\(|new Function/.test(code));
 });
 
+test('every herb page shows how much powder each pack holds', async () => {
+  const slugs = [...new Set([...(await stranger.open('shop.php')).text.matchAll(/data-slug="([\w-]+)"/g)].map((m) => m[1]))];
+  const code = (await stranger.open('assets/js/heap.js')).text; assert.ok(slugs.length >= 12 && !/https?:\/\/|eval\(|new Function/.test(code));
+  for (const slug of slugs) {
+    const { text } = await stranger.open('product.php?herb=' + slug); if (!text.includes('id="buy"')) continue;
+    for (const [, label, grams] of [...text.matchAll(/data-grams="(\d+)"[\s\S]*?<b>(\d+) g<\/b>/g)]) assert.equal(label, grams, slug);
+    assert.match(text, /data-heap="assets\/js\/heap\.js\?v=\d+"><p data-heap-words>(100 g is about 35|250 g is about 85|500 g is about 170) teaspoons\./, slug);
+  }
+});
+
 test('the 3D mixing scene has everything it needs, and the steps are still normal text', async () => {
   const read = (html) => { const at = html.match(/data-mix="([^"]+)" data-kind="(\w+)" data-scenes="([^"]+)"/); return { file: at[1], kind: at[2], scenes: JSON.parse(at[3].replaceAll('&quot;', '"')), steps: [...html.match(/class="mix-steps"[\s\S]*?<\/[ou]l>/)[0].matchAll(/<li>/g)].length }; };
   const code = (await stranger.open('assets/js/mix.js')).text;
