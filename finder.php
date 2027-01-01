@@ -25,6 +25,8 @@ if (isset($picked['for'])) {
     $result = array_slice($result, 0, 3);
 }
 $title = 'Herb finder';
+$seo_title = 'Herb Finder: Which Powder Is Right for You?';
+$about = 'Not sure which herb powder to buy? Answer three quick questions about what it is for, how you want to use it and your time, and get a short list.';
 $page = $result ? 'shop' : 'finder-page';
 require __DIR__ . '/includes/header.php';
 if ($result): ?>

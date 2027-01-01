@@ -1,0 +1,15 @@
+<?php
+require __DIR__ . '/includes/functions.php';
+$title = 'Delivery and returns';
+$seo_title = 'Delivery, Cancellation and Returns';
+$about = 'Delivery charges, order steps, cancellation and returns at Clean Herbs, explained in plain words. Clean Herbs is a demo shop, so nothing is delivered.';
+require __DIR__ . '/includes/header.php';
+?>
+<section class="plain prose"><h1>Delivery and returns</h1>
+  <p><b>Clean Herbs is a demo shop.</b> No parcel is sent and no money is taken. This page shows how the rules would work in a real one.</p>
+  <h2>Delivery charges</h2><p>Delivery is free when your cart is <?= money($config['free_delivery_from']) ?> or more after any discount. Below that it is <?= money($config['delivery_fee']) ?>. The cart shows how much more you need for free delivery.</p>
+  <h2>Order steps</h2><ul><li><b>Placed:</b> we have your order and have set the packs aside for you.</li><li><b>Packed:</b> your parcel is closed and labelled.</li><li><b>Shipped:</b> the courier has it.</li><li><b>Delivered:</b> it has reached you. You can now write a review.</li></ul><p>You can follow each step on the <a href="track.php">order tracking page</a> with your order number and email.</p>
+  <h2>Cancelling</h2><p>You can cancel an order yourself until it is packed. Open the order and choose “Cancel this order”. The packs go back on sale at once.</p>
+  <h2>Returns</h2><p>Herb powders are food and skin care, so opened pouches cannot be returned. If a pouch arrives torn, or you get the wrong herb, send a message within seven days through the <a href="contact.php">contact page</a> with your order number.</p>
+  <h2>Payment</h2><p>Choose cash on delivery, or the online payment demo. The shop never asks for a card number, UPI PIN or one-time password. Do not share those with anyone who says they are from a shop.</p></section>
+<?php require __DIR__ . '/includes/footer.php' ?>

@@ -13,17 +13,28 @@ if ($q !== '') {
     array_push($values, $like, $like, $like, $like);
 }
 $list = products($where, $values, $sorts[$sort][1]);
-$heading = $q !== '' ? 'Results for “' . $q . '”' : ($need ? NEEDS[$need] : 'All herbs');
+$words = (require __DIR__ . '/includes/content.php')['needs'][$need];
+$heading = $q !== '' ? 'Results for “' . $q . '”' : $words['heading'];
 $title = $heading;
+$show_words = $q === '';
+if ($show_words) $seo_title = $words['seo_title'];
 $page = 'shop';
 $address = 'shop.php' . ($need ? '?need=' . $need : '');
-$about = ($need ? NEEDS[$need] . ': ' : 'All herbs: ') . implode(', ', array_column($list, 'name')) . '.';
+$about = $words['seo_text'];
+if ($show_words) {
+    $schema = ['@context' => 'https://schema.org', '@graph' => array_values(array_filter([
+        ['@type' => 'ItemList', 'name' => $heading, 'itemListElement' => array_map(fn($p, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $p['name'] . ' powder', 'url' => site_url('product.php?herb=' . $p['slug'])], $list, array_keys($list))],
+        $need ? crumbs_schema([['All herbs', 'shop.php'], [NEEDS[$need], null]]) : null,
+        isset($words['faq']) ? array_diff_key(faq_schema($words['faq']), ['@context' => 1]) : null,
+    ]))];
+}
 require __DIR__ . '/includes/header.php';
-$link = fn(array $change) => 'shop.php?' . http_build_query(array_filter(array_merge(['need' => $need, 'q' => $q, 'sort' => $sort === 'popular' ? '' : $sort], $change)));
+$link = fn(array $change) => rtrim('shop.php?' . http_build_query(array_filter(array_merge(['need' => $need, 'q' => $q, 'sort' => $sort === 'popular' ? '' : $sort], $change))), '?');
 ?>
 <div data-shop>
 <section class="shop-head">
   <h1><?= e($heading) ?></h1>
+  <?php if ($show_words): ?><p class="intro"><?= e($words['intro']) ?></p><?php endif ?>
   <div class="shop-tools">
     <nav class="tabs" aria-label="Filter by need">
       <a href="<?= e($link(['need' => ''])) ?>"<?= $need === '' ? ' aria-current="true"' : '' ?>>All</a>
@@ -43,5 +54,8 @@ $link = fn(array $change) => 'shop.php?' . http_build_query(array_filter(array_m
 <?php else: ?>
 <div class="empty tall"><p>No herb matches that. Try a shorter word, or the Hindi name.</p><a class="button" href="shop.php">See all herbs</a></div>
 <?php endif ?>
+<?php if ($show_words): ?>
+<section class="topic"><?php foreach ($words['sections'] as [$name, $text]): ?><div><h2><?= e($name) ?></h2><p><?= e($text) ?></p></div><?php endforeach ?></section>
+<?php if (isset($words['faq'])): $faq = $words['faq'] ?><section class="ask"><h2>Questions</h2><?php require __DIR__ . '/includes/faq-list.php' ?></section><?php endif; endif ?>
 </div>
 <?php require __DIR__ . '/includes/footer.php' ?>

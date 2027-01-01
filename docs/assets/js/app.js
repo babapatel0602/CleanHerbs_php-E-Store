@@ -46,6 +46,8 @@ document.addEventListener('click', (event) => {
   }
 });
 
+$('[data-print]')?.addEventListener('click', () => print());
+
 /* ---------- Cart ---------- */
 const drawer = $('[data-drawer]');
 function showCart(data) {
@@ -124,6 +126,7 @@ if (hero) {
     for (const name of ['--field', '--pigment', '--ink']) document.body.style.setProperty(name, swatch.style.getPropertyValue(name));
     swatches.forEach((other) => other.setAttribute('aria-pressed', other === swatch));
     const image = $('[data-hero-image]');
+    image.removeAttribute('srcset'); // the first herb's small picture must not win
     image.src = swatch.dataset.image;
     image.alt = `Pouch of ${swatch.dataset.name} powder`;
     $('[data-hero-link]').href = swatch.dataset.url;

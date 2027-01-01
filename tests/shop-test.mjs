@@ -32,7 +32,12 @@ const admin = new Visitor(), buyer = new Visitor(), stranger = new Visitor();
 const buyerPassword = secret();
 let placed, buyerId = `buyer-${secret()}@example.com`;
 
-test('the first account is the admin and later ones are not', async () => {
+test('a visitor from the internet cannot become the admin', async () => {
+  const intruder = new Visitor();
+  assert.equal((await intruder.send('register.php', { name: 'Intruder', email: 'intruder@example.com', password: secret() }, { 'x-forwarded-for': '203.0.113.9' })).to, 'account.php');
+  assert.equal((await intruder.open('admin/index.php')).to, '../login.php');
+});
+test('the first account on this computer is the admin and later ones are not', async () => {
   assert.match((await admin.send('register.php', { name: 'Shop Owner', email: 'owner@example.com', password: secret() })).to, /admin/);
   assert.equal((await admin.open('admin/index.php')).code, 200);
   assert.equal((await buyer.send('register.php', { name: '<b>Buyer</b>', email: buyerId, password: buyerPassword })).to, 'account.php');
@@ -194,6 +199,56 @@ test('every recipe opens, uses real herbs and can fill the cart', async () => {
   }
   assert.equal((await stranger.open('recipe.php?make=zzz')).code, 404);
   assert.ok((await stranger.open('recipe.php?make[]=1')).code === 404);
+});
+
+test('the browser is told to run only the shop’s own scripts', async () => {
+  const response = await fetch(new URL('product.php?herb=rose', BASE)), rule = response.headers.get('content-security-policy');
+  assert.match(rule, /script-src 'self' 'nonce-\w{32}';/);
+  assert.ok(!/script-src[^;]*unsafe/.test(rule) && !response.headers.get('x-powered-by'));
+  const { text } = await admin.open('admin/index.php');
+  assert.ok(!/<script(?![^>]*src)/.test(text) && !/ on(click|load|submit)=/.test(text));
+});
+test('changing the password logs out other devices', async () => {
+  const phone = new Visitor(), laptop = new Visitor(), email = `two-${secret()}@example.com`, old = secret(), fresh = secret();
+  await phone.send('register.php', { name: 'Two Devices', email, password: old });
+  await laptop.send('login.php', { email, password: old });
+  assert.equal((await phone.open('account.php')).code, 200);
+  await laptop.send('account.php', { do: 'password', old, new: fresh });
+  assert.equal((await laptop.open('account.php')).code, 200);
+  assert.equal((await phone.open('account.php')).to, 'login.php');
+});
+test('every public page has its own title and description, one heading and enough to read', async () => {
+  const links = [...(await stranger.open('sitemap.php')).text.matchAll(/<loc>([^<]+)/g)].map((m) => m[1].replaceAll('&amp;', '&'));
+  const titles = new Set(), texts = new Set();
+  await Promise.all(links.filter((link) => !link.includes('test-brahmi')).map(async (link) => {
+    const { code, text } = await new Visitor().open(link);
+    const title = text.match(/<title>([^<]+)/)[1], about = text.match(/name="description" content="([^"]+)/)[1];
+    assert.equal(code, 200, link);
+    assert.ok(title.length <= 68 && about.length >= 110 && about.length <= 165, `${link}: ${title.length}, ${about.length}`);
+    assert.equal(text.match(/<h1/g).length, 1, link);
+    for (const [, data] of text.matchAll(/ld\+json">(.*?)<\/script>/gs)) JSON.parse(data);
+    const words = text.replace(/^[\s\S]*<main[^>]*>/, '').replace(/<\/main>[\s\S]*/, '').replace(/<[^>]+>/g, ' ').split(/\s+/).length;
+    if (/herb=/.test(link)) assert.ok(words > 450, `${link} has ${words} words`);
+    titles.add(title); texts.add(about);
+  }));
+  assert.ok(links.length > 35 && titles.size === links.length - 1 && texts.size === links.length - 1, `${links.length} pages, ${titles.size} titles, ${texts.size} descriptions`);
+});
+test('no link in the shop is broken', async () => {
+  const visitor = new Visitor(), seen = new Set(['index.php']), list = ['index.php'];
+  while (list.length) {
+    await Promise.all(list.splice(0, 8).map(async (page) => {
+      const { code, text } = await visitor.open(page);
+      assert.ok(code < 400, page + ' gives ' + code);
+      for (const [, link] of text.matchAll(/<a[^>]+href="([\w-]+\.php(?:\?[^"#]*)?)/g)) { const next = link.replaceAll('&amp;', '&'); if (!seen.has(next)) { seen.add(next); list.push(next); } }
+    }));
+  }
+  assert.ok(seen.size > 40);
+});
+test('one visitor cannot flood the shop with orders', async () => {
+  const visitor = new Visitor(), [size] = await visitor.sizes('tulsi');
+  let blocked = false;
+  for (let i = 0; i < 11 && !blocked; i++) { await visitor.cart({ do: 'add', size: size.id }); blocked = /Too many orders/.test((await visitor.order()).text); }
+  assert.ok(blocked);
 });
 
 let failed = 0;

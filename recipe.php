@@ -7,7 +7,8 @@ if (!$r) { http_response_code(404); require __DIR__ . '/404.php'; exit; }
 $herbs = array_column(products(), null, 'slug');
 $used = array_values(array_filter(array_map(fn($herb) => $herbs[$herb] ?? null, $r['herbs'])));
 $title = $r['name'];
-$about = $r['text'] . ' Ready in ' . $r['minutes'] . ' minutes.';
+$seo_title = $r['seo_title'];
+$about = $r['seo_text'];
 $page = 'product';
 if ($used) $vars = colours($used[0]);
 $address = 'recipe.php?make=' . $slug;
@@ -18,16 +19,20 @@ $price = array_sum(array_column($used, 'from_price'));
 require __DIR__ . '/includes/header.php';
 ?>
 <article class="pd">
-  <div class="pd-image"><img src="<?= e($picture) ?>" alt="<?= e($r['name']) ?>" width="1024" height="1024" fetchpriority="high"></div>
+  <div class="pd-image"><?= picture($picture, $r['name'], '(max-width: 820px) 100vw, 52vw', 'fetchpriority="high"') ?></div>
   <div class="pd-info">
+    <nav class="crumbs" aria-label="You are here"><a href="index.php">Home</a><a href="recipes.php">Recipes</a></nav>
     <p class="pd-hindi" lang="hi"><?= e($r['hindi']) ?></p>
     <h1 class="recipe-title"><?= e($r['name']) ?></h1>
     <p class="pd-latin"><?= (int) $r['minutes'] ?> minutes, <?= e($r['makes']) ?></p>
     <p class="pd-text"><?= e($r['text']) ?></p>
+    <p class="recipe-more"><?= e($r['more']) ?></p>
     <h2 class="small">You need</h2>
     <ul class="ingredients"><?php foreach ($r['need'] as $need): ?><li><label><input type="checkbox"><span><?= e($need) ?></span></label></li><?php endforeach ?></ul>
     <h2 class="small">Steps</h2>
     <ol class="method"><?php foreach ($r['steps'] as $step): ?><li><?= e($step) ?></li><?php endforeach ?></ol>
+    <h2 class="small">Tips</h2>
+    <ul class="tips"><?php foreach ($r['tips'] as $tip): ?><li><?= e($tip) ?></li><?php endforeach ?></ul>
     <?php if ($used): ?>
     <form method="post" action="api/cart.php" data-cart><?= csrf_field() ?><input type="hidden" name="do" value="bundle"><input type="hidden" name="set" value="<?= e($slug) ?>"><button class="button"><?= count($used) > 1 ? 'Add both herbs' : 'Add ' . e(mb_strtolower($used[0]['name'])) ?>, <?= money($price) ?></button></form>
     <p style="margin-top:1rem">About the <?= count($used) > 1 ? 'herbs' : 'herb' ?>: <?php foreach ($used as $i => $p): ?><?= $i ? ', ' : '' ?><a href="product.php?herb=<?= e($p['slug']) ?>"><?= e($p['name']) ?></a><?php endforeach ?></p>

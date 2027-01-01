@@ -34,8 +34,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $code = strtoupper(posted('code', 30));
             unset($_SESSION['coupon']);
             if ($code === '') break;
+            if (too_many('coupon', 15, 15)) { $error = 'Too many tries. Please wait 15 minutes.'; break; }
             $row = run('SELECT * FROM coupons WHERE code = ? AND active = 1', [$code])->fetch();
-            if (!$row) $error = 'That code does not work.';
+            if (!$row) { count_try('coupon'); $error = 'That code does not work.'; }
             elseif (cart()['subtotal'] < $row['min_total']) $error = 'This code needs ' . money($row['min_total']) . ' or more in your cart.';
             else { $_SESSION['coupon'] = $row['code']; $said = 'Code applied.'; }
             break;

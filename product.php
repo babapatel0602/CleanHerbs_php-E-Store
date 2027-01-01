@@ -27,27 +27,30 @@ $chosen = null;
 foreach ($sizes as $size) if ($size['stock'] > 0) { $chosen = $size; break; }
 $saved = in_array($id, wishlist_ids(), true);
 $title = $p['name'] . ' powder';
-$about = $p['short_text'];
+$seo_title = $p['seo_title'] ?: null;
+$about = $p['seo_text'] ?: $p['short_text'];
+$uses = pairs($p['uses'], ':');
+$faq = pairs($p['faq'], '|');
+$crumbs = [['All herbs', 'shop.php'], [NEEDS[$p['need']], 'shop.php?need=' . $p['need']], [$p['name'], null]];
 $page = 'product';
 $vars = colours($p);
 $address = 'product.php?herb=' . $p['slug'];
 $picture = product_image($p);
 $schema = ['@context' => 'https://schema.org', '@graph' => [
-    array_filter(['@type' => 'Product', 'name' => $p['name'] . ' powder', 'description' => $p['description'], 'image' => site_url($picture), 'brand' => ['@type' => 'Brand', 'name' => 'Clean Herbs'],
+    array_filter(['@type' => 'Product', 'name' => $p['name'] . ' powder', 'description' => $p['description'], 'image' => site_url($picture), 'sku' => $p['slug'], 'brand' => ['@type' => 'Brand', 'name' => 'Clean Herbs'],
         'offers' => array_map(fn($size) => ['@type' => 'Offer', 'name' => size_label($size['grams']), 'price' => $size['price'], 'priceCurrency' => 'INR', 'url' => site_url($address),
             'availability' => 'https://schema.org/' . ($size['stock'] > 0 ? 'InStock' : 'OutOfStock')], $sizes),
         'aggregateRating' => $p['review_count'] ? ['@type' => 'AggregateRating', 'ratingValue' => round($p['rating'], 1), 'reviewCount' => (int) $p['review_count']] : null]),
-    ['@type' => 'BreadcrumbList', 'itemListElement' => [
-        ['@type' => 'ListItem', 'position' => 1, 'name' => 'All herbs', 'item' => site_url('shop.php')],
-        ['@type' => 'ListItem', 'position' => 2, 'name' => NEEDS[$p['need']], 'item' => site_url('shop.php?need=' . $p['need'])],
-        ['@type' => 'ListItem', 'position' => 3, 'name' => $p['name']]]],
+    crumbs_schema($crumbs),
+    ...($faq ? [array_diff_key(faq_schema($faq), ['@context' => 1])] : []),
 ]];
 require __DIR__ . '/includes/header.php';
 ?>
 <?= $chosen ? track('view_item', (float) $chosen['price'], [ga_item($p + $chosen)]) : '' ?>
 <article class="pd">
-  <div class="pd-image"><img src="<?= e(product_image($p)) ?>" alt="Pouch of <?= e($p['name']) ?> powder with the herb beside it" width="1024" height="1024" fetchpriority="high"></div>
+  <div class="pd-image"><?= picture(product_image($p), 'Pouch of ' . $p['name'] . ' powder with the herb beside it', '(max-width: 820px) 100vw, 52vw', 'fetchpriority="high"') ?></div>
   <div class="pd-info">
+    <nav class="crumbs" aria-label="You are here"><a href="index.php">Home</a><a href="shop.php">All herbs</a><a href="shop.php?need=<?= e($p['need']) ?>"><?= NEEDS[$p['need']] ?></a></nav>
     <p class="pd-hindi" lang="hi"><?= e($p['hindi']) ?></p>
     <h1><?= e($p['name']) ?></h1>
     <p class="pd-latin"><i><?= e($p['latin']) ?></i><?= $p['part'] ? ', ' . e(mb_strtolower($p['part'])) : '' ?></p>
@@ -84,6 +87,20 @@ require __DIR__ . '/includes/header.php';
   <div><h2>How to use it</h2><p><?= e($p['how_to_use']) ?></p>
   <?php foreach (require __DIR__ . '/includes/recipes.php' as $make => $recipe): if (!in_array($p['slug'], $recipe['herbs'], true)) continue; ?><a class="button light" href="recipe.php?make=<?= e($make) ?>"><?= e($recipe['name']) ?></a><?php endforeach ?></div>
 </section>
+
+<?php if ($p['story']): ?>
+<section class="know">
+  <div class="prose"><h2>About <?= e(mb_strtolower($p['name'])) ?> powder</h2><?php foreach (preg_split('/\R{2,}/', $p['story']) as $paragraph): ?><p><?= e($paragraph) ?></p><?php endforeach ?></div>
+  <div class="facts"><h2>At a glance</h2><dl>
+    <div><dt>Plant</dt><dd><i><?= e($p['latin']) ?></i></dd></div><div><dt>Hindi name</dt><dd lang="hi"><?= e($p['hindi']) ?></dd></div><div><dt>Part used</dt><dd><?= e($p['part']) ?></dd></div>
+    <?php if ($p['taste']): ?><div><dt>Taste and smell</dt><dd><?= e($p['taste']) ?></dd></div><?php endif ?><?php if ($p['looks']): ?><div><dt>Colour</dt><dd><i class="dot" style="background:<?= e($p['color_pigment']) ?>"></i><?= e($p['looks']) ?></dd></div><?php endif ?>
+    <div><dt>Packs</dt><dd><?= e(implode(', ', array_map(fn($size) => size_label($size['grams']), $sizes))) ?></dd></div><div><dt>Keep it</dt><dd>Closed, cool, dry and dark</dd></div></dl></div>
+</section>
+<?php endif; if ($uses): ?>
+<section class="ways"><h2>Ways to use it</h2><div><?php foreach ($uses as [$name, $text]): ?><div><h3><?= e($name) ?></h3><p><?= e($text) ?></p></div><?php endforeach ?></div></section>
+<?php endif; if ($faq): ?>
+<section class="ask"><h2>Questions about <?= e(mb_strtolower($p['name'])) ?></h2><?php require __DIR__ . '/includes/faq-list.php' ?></section>
+<?php endif ?>
 
 <section class="reviews" id="reviews">
   <h2>Reviews</h2>

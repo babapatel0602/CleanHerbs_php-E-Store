@@ -24,6 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!preg_match('/^[1-9]\d{5}$/', $form['pincode'])) $errors['pincode'] = 'Enter a 6-digit PIN code.';
     if (!in_array($form['payment'], ['cod', 'demo'], true)) $errors['payment'] = 'Choose how to pay.';
 
+    if (!$errors && too_many('order', 10, 60)) $errors['all'] = 'Too many orders from here. Please try again in an hour.';
     if (!$errors) {
         $pdo = db();
         try {
@@ -45,6 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 run('UPDATE product_sizes SET stock = stock - ? WHERE id = ?', [$item['quantity'], $item['size_id']]);
             }
             $pdo->commit();
+            count_try('order');
             unset($_SESSION['cart'], $_SESSION['coupon']);
             $_SESSION['my_orders'][] = $number;
             go('order.php?number=' . $number . '&new=1');

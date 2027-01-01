@@ -35,7 +35,7 @@ require __DIR__ . '/includes/header.php';
       <dl class="totals"><div><dt>Items</dt><dd><?= money($order['subtotal']) ?></dd></div><?php if ($order['discount'] > 0): ?><div><dt>Discount (<?= e($order['coupon']) ?>)</dt><dd><?= money(-$order['discount']) ?></dd></div><?php endif ?><div><dt>Delivery</dt><dd><?= $order['delivery'] > 0 ? money($order['delivery']) : 'Free' ?></dd></div><div class="grand"><dt>Total</dt><dd><?= money($order['total']) ?></dd></div></dl>
       <p><b>Payment</b><br><?= $order['payment'] === 'cod' ? 'Cash on delivery' : 'Online payment (demo)' ?></p>
       <p style="margin-top:1rem"><b>Deliver to</b><br><?= e($order['name']) ?><br><?= e($order['address']) ?><br><?= e($order['city']) ?>, <?= e($order['state']) ?> <?= e($order['pincode']) ?><br><?= e($order['phone']) ?></p>
-      <p class="no-print" style="margin-top:1.4rem"><button class="text" style="padding-left:0" onclick="print()">Print</button></p>
+      <p class="no-print" style="margin-top:1.4rem"><button class="text" style="padding-left:0" data-print>Print</button></p>
       <?php if ($order['status'] === 'Placed'): ?><form method="post" class="no-print"><?= csrf_field() ?><input type="hidden" name="do" value="cancel"><button class="text" style="padding-left:0">Cancel this order</button></form><?php endif ?>
     </aside>
   </div>

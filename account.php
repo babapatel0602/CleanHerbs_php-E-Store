@@ -6,9 +6,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (posted('do') === 'name' && posted('name', 100) !== '') { run('UPDATE users SET name = ? WHERE id = ?', [posted('name', 100), $me['id']]); flash('Your name is saved.'); }
     if (posted('do') === 'password') {
         $old = secret('old'); $new = secret('new');
-        if (!password_verify($old, run('SELECT password FROM users WHERE id = ?', [$me['id']])->fetchColumn())) flash('Your current password is not right.', 'bad');
+        if (too_many('password', 6, 15)) flash('Too many tries. Please wait 15 minutes.', 'bad');
+        elseif (!password_verify($old, run('SELECT password FROM users WHERE id = ?', [$me['id']])->fetchColumn())) { count_try('password'); flash('Your current password is not right.', 'bad'); }
         elseif (strlen($new) < 8 || strlen($new) > 72) flash('Use 8 to 72 characters for the new password.', 'bad');
-        else { run('UPDATE users SET password = ? WHERE id = ?', [password_hash($new, PASSWORD_DEFAULT), $me['id']]); session_regenerate_id(true); flash('Your password is changed.'); }
+        else { run('UPDATE users SET password = ? WHERE id = ?', [password_hash($new, PASSWORD_DEFAULT), $me['id']]); sign_in($me['id']); flash('Your password is changed. Other devices are logged out.'); }
     }
     go('account.php');
 }

@@ -12,13 +12,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Check a dummy password too, so the reply takes as long when the email is unknown.
         $ok = password_verify($password, $row['password'] ?? '$2y$10$AbwR26R2S3hEslJSVcy4l.5/ER0gsh0JqbBGXHrQh1u08mBenjvXm');
         if ($row && $ok) {
-            run('DELETE FROM login_attempts WHERE who = ?', [login_key($email)]);
+            run('DELETE FROM login_attempts WHERE who = ?', [limit_key('login|' . strtolower($email))]);
             sign_in((int) $row['id']);
             $to = $_SESSION['after_login'] ?? 'account.php';
             unset($_SESSION['after_login']);
             go($to);
         }
-        run('INSERT INTO login_attempts (who) VALUES (?)', [login_key($email)]);
+        count_try('login|' . strtolower($email));
+        count_try('login');
         $error = 'That email and password do not match.';
     }
 }

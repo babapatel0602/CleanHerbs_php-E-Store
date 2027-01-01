@@ -20,7 +20,9 @@ A full online shop for Ayurvedic powders, built with PHP and MySQL. Every page t
 - Pick a colour on the home page and the whole page changes to that herb
 - Filter, sort, and search in English or Hindi
 - Herb finder: three questions, then a short list
+- A full page for every herb: taste, uses, cautions and common questions
 - Six recipes that can add their herbs to the cart
+- Four guides, such as how to choose between reetha, shikakai and amla
 - Three pack sizes with their own price and stock
 - Side cart with discount codes, ready-made sets and a free delivery bar
 - Checkout with or without an account, cash on delivery
@@ -33,8 +35,9 @@ A full online shop for Ayurvedic powders, built with PHP and MySQL. Every page t
 - Approve reviews, create discount codes, read messages
 
 **For marketing**
-- Product and recipe facts for Google (price, stock, rating, breadcrumbs, steps), clean titles and descriptions, and a sitemap at `sitemap.php`
-- Share pictures for WhatsApp and social media
+- A unique title and description on every page, which the admin can edit for each product
+- Structured data for products, recipes, guides, questions and breadcrumbs, and a sitemap at `sitemap.php`
+- Share pictures for WhatsApp and social media, and half-size pictures for phones
 - Google Analytics 4 sales events: `view_item`, `add_to_cart`, `begin_checkout` and `purchase`. Add your ID as `ga4_id` in `includes/config.local.php`. Without an ID, nothing is tracked. Ask visitors for consent where the law needs it
 
 ## How it stays safe
@@ -42,7 +45,10 @@ A full online shop for Ayurvedic powders, built with PHP and MySQL. Every page t
 - Prices and stock are always read from the database, never from the browser.
 - Stock is locked while an order is placed, so two people cannot buy the last pack.
 - Every form has a secret token, so other websites cannot send it.
-- Passwords are hashed, and guessing is blocked after six tries.
+- Passwords are hashed, and guessing is blocked after six tries. Changing a password logs out every other device.
+- The browser may run only the shop's own scripts (Content Security Policy), so an injected script does nothing.
+- Logins, sign-ups, orders, messages and discount codes are limited per visitor.
+- On a public server, the admin account needs a secret setup code. No default password exists.
 - Uploaded pictures are checked and redrawn, so a hidden script cannot get in.
 - Orders open only for the buyer or an admin.
 
@@ -51,15 +57,17 @@ A full online shop for Ayurvedic powders, built with PHP and MySQL. Every page t
 1. Install [XAMPP](https://www.apachefriends.org/) and start **Apache** and **MySQL**.
 2. Copy this folder to `C:\xampp\htdocs\cleanherbs`.
 3. Open `http://localhost/phpmyadmin`, choose **Import**, and pick `database/cleanherbs.sql`. This replaces any older `cleanherbs_db`.
-4. Open `http://localhost/cleanherbs/register.php` and create an account. **The first account becomes the admin.** On a public server, do this before you share the link.
+4. Open `http://localhost/cleanherbs/register.php` and create an account. **On your own computer, the first account becomes the admin.**
 
 Product pictures need PHP's GD extension to upload. If uploading fails, remove the `;` before `extension=gd` in `php.ini` and restart Apache. Discount codes to try: `HERBS10` and `WASHDAY`.
+
+**On a public server:** before you upload, copy `includes/config.local.example.php` to `includes/config.local.php`. Fill in the database login and a long, random `setup_code`. Register with that code to become the admin. Use HTTPS, and keep `config.local.php` out of GitHub. The `.htaccess` rules need Apache. On another server, block `includes`, `database`, `tests`, `tools`, `docs` and `.git` yourself.
 
 If your database has a password, copy `includes/config.local.example.php` to `includes/config.local.php` and edit it.
 
 ## Test it
 
-With a freshly imported database, run `node tests/shop-test.mjs http://localhost/cleanherbs/`. The 21 tests use the shop like real visitors: ordering, cancelling, two people racing for the last pack, forged forms and fake pictures.
+With a freshly imported database, run `node tests/shop-test.mjs http://localhost/cleanherbs/`. The 27 tests use the shop like real visitors: ordering, cancelling, two people racing for the last pack, forged forms, fake pictures, broken links, and the title and description of every page. Use a fresh database each time, because the tests reach the hourly limits.
 
 ## How it is made
 

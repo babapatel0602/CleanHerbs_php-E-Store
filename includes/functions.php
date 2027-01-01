@@ -6,6 +6,8 @@ error_reporting(E_ALL);
 ini_set('display_errors', $config['show_errors'] ? '1' : '0');
 ini_set('log_errors', '1');
 
+ini_set('session.use_strict_mode', '1'); // ignore session ids the shop did not make
+ini_set('session.use_only_cookies', '1');
 session_set_cookie_params([
     'httponly' => true,
     'samesite' => 'Lax',
@@ -14,9 +16,7 @@ session_set_cookie_params([
 session_name('cleanherbs');
 session_start();
 
-header('X-Content-Type-Options: nosniff');
-header('X-Frame-Options: SAMEORIGIN');
-header('Referrer-Policy: strict-origin-when-cross-origin');
+send_safety_headers();
 
 const NEEDS = ['hair' => 'Hair', 'skin' => 'Skin', 'daily' => 'Daily wellness'];
 const STATUSES = ['Placed', 'Packed', 'Shipped', 'Delivered', 'Cancelled'];
@@ -28,6 +28,32 @@ const SETS = [
     'ubtan' => ['name' => 'Sunday ubtan', 'text' => 'Turmeric, rose and neem, mixed with gram flour and milk. Ten minutes, then rinse.', 'herbs' => ['turmeric', 'rose', 'neem']],
     'morning' => ['name' => 'Morning glass', 'text' => 'Moringa in your smoothie, tulsi in your tea. A small habit that is easy to keep.', 'herbs' => ['moringa', 'tulsi']],
 ];
+
+/* ---------- Safety headers ---------- */
+
+/** A new random word for every page. Only scripts that carry it may run inside the page. */
+function nonce(): string
+{
+    static $nonce = null;
+    return $nonce ??= bin2hex(random_bytes(16));
+}
+
+/** Tells the browser to run only this shop's own scripts, so an injected one is ignored. */
+function send_safety_headers(): void
+{
+    global $config;
+    $ga = $config['ga4_id'] !== '';
+    header_remove('X-Powered-By');
+    header("Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-" . nonce() . "'" . ($ga ? ' https://www.googletagmanager.com' : '')
+        . "; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:" . ($ga ? ' https://*.google-analytics.com https://*.googletagmanager.com' : '')
+        . "; connect-src 'self'" . ($ga ? ' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com' : '')
+        . "; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'");
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()');
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') header('Strict-Transport-Security: max-age=31536000');
+}
 
 /* ---------- Small helpers ---------- */
 
@@ -160,15 +186,27 @@ function user(): ?array
     static $user = false;
     if ($user === false) {
         $user = empty($_SESSION['user_id']) ? null
-            : (run('SELECT id, name, email, is_admin, created_at FROM users WHERE id = ?', [$_SESSION['user_id']])->fetch() ?: null);
+            : (run('SELECT id, name, email, password, is_admin, created_at FROM users WHERE id = ?', [$_SESSION['user_id']])->fetch() ?: null);
+        // Changing the password logs out every other device.
+        if ($user && !hash_equals(login_mark($user['password']), $_SESSION['login_mark'] ?? '')) {
+            unset($_SESSION['user_id'], $_SESSION['login_mark']);
+            $user = null;
+        }
+        if ($user) unset($user['password']);
     }
     return $user;
+}
+
+function login_mark(string $password_hash): string
+{
+    return hash('sha256', 'login|' . $password_hash);
 }
 
 function sign_in(int $id): void
 {
     session_regenerate_id(true); // stops a stolen session id from being reused
     $_SESSION['user_id'] = $id;
+    $_SESSION['login_mark'] = login_mark(run('SELECT password FROM users WHERE id = ?', [$id])->fetchColumn());
     foreach ($_SESSION['wishlist'] ?? [] as $product) {
         run('INSERT IGNORE INTO wishlist (user_id, product_id) VALUES (?, ?)', [$id, $product]);
     }
@@ -185,15 +223,42 @@ function need_user(): array
     return user();
 }
 
-/** Too many wrong passwords from one place: wait 15 minutes. */
-function login_key(string $email): string
+/* Limits. Each try is counted under a scrambled key, so no address or email is stored here. */
+
+function limit_key(string $what): string
 {
-    return hash('sha256', strtolower($email) . '|' . ($_SERVER['REMOTE_ADDR'] ?? ''));
+    return hash('sha256', $what . '|' . ($_SERVER['REMOTE_ADDR'] ?? ''));
 }
 
+function count_try(string $what): void
+{
+    run('INSERT INTO login_attempts (who) VALUES (?)', [limit_key($what)]);
+    if (random_int(1, 50) === 1) run('DELETE FROM login_attempts WHERE tried_at < NOW() - INTERVAL 1 DAY');
+}
+
+/** True when one visitor has done something too often. */
+function too_many(string $what, int $most, int $minutes): bool
+{
+    return (int) run('SELECT COUNT(*) FROM login_attempts WHERE who = ? AND tried_at > NOW() - INTERVAL ? MINUTE', [limit_key($what), $minutes])->fetchColumn() >= $most;
+}
+
+/** Six wrong passwords for one account, or thirty for any accounts, and the visitor waits 15 minutes. */
 function login_blocked(string $email): bool
 {
-    return (int) run('SELECT COUNT(*) FROM login_attempts WHERE who = ? AND tried_at > NOW() - INTERVAL 15 MINUTE', [login_key($email)])->fetchColumn() >= 6;
+    return too_many('login|' . strtolower($email), 6, 15) || too_many('login', 30, 15);
+}
+
+/**
+ * Who may create the admin account. On your own computer, the first person to register.
+ * On a public server, only someone who knows the setup code from the config file.
+ */
+function may_become_admin(string $code): bool
+{
+    global $config;
+    if ((int) run('SELECT COUNT(*) FROM users WHERE is_admin = 1')->fetchColumn() > 0) return false;
+    if ($config['setup_code'] !== '') return hash_equals($config['setup_code'], $code);
+    $proxied = isset($_SERVER['HTTP_X_FORWARDED_FOR']) || isset($_SERVER['HTTP_FORWARDED']) || isset($_SERVER['HTTP_X_REAL_IP']);
+    return in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true) && !$proxied;
 }
 
 /* ---------- Products ---------- */
@@ -220,6 +285,25 @@ function product_image(array $p): string
 {
     $file = $p['image'] ?? '';
     return $file !== '' && is_file(__DIR__ . '/../assets/img/products/' . $file) ? 'assets/img/products/' . $file : 'assets/img/no-image.svg';
+}
+
+/** Adds a half-size version for phones, when there is one. */
+function picture(string $file, string $alt, string $sizes, string $more = 'loading="lazy"'): string
+{
+    $small = preg_replace('/\.webp$/', '-512.webp', $file);
+    $set = $small !== $file && is_file(__DIR__ . '/../' . $small) ? ' srcset="' . e($small) . ' 512w, ' . e($file) . ' 1024w" sizes="' . $sizes . '"' : '';
+    return '<img src="' . e($file) . '"' . $set . ' alt="' . e($alt) . '" width="1024" height="1024" ' . $more . '>';
+}
+
+/** Splits text saved one per line, such as "Dal: Stir it in" or "Question?|Answer". */
+function pairs(?string $text, string $between): array
+{
+    $pairs = [];
+    foreach (preg_split('/\R/', trim((string) $text)) as $line) {
+        $parts = array_map('trim', explode($between, $line, 2));
+        if (count($parts) === 2 && $parts[0] !== '' && $parts[1] !== '') $pairs[] = $parts;
+    }
+    return $pairs;
 }
 
 function wishlist_ids(): array
@@ -300,12 +384,25 @@ function site_url(string $path = ''): string
 {
     $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
     $folder = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
-    return ($https ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $folder . '/' . $path;
+    $host = $_SERVER['HTTP_HOST'] ?? '';
+    if (!preg_match('/^[a-z0-9.-]+(:\d+)?$/i', $host)) $host = 'localhost';
+    return ($https ? 'https://' : 'http://') . $host . $folder . '/' . $path;
 }
 
 function json_in_page(array $data): string
 {
     return json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
+}
+
+function faq_schema(array $faq): array
+{
+    return ['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => array_map(fn($pair) => ['@type' => 'Question', 'name' => $pair[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $pair[1]]], $faq)];
+}
+
+/** The path to a page, such as All herbs > Hair > Amla. Each step is [name, address or null]. */
+function crumbs_schema(array $steps): array
+{
+    return ['@type' => 'BreadcrumbList', 'itemListElement' => array_map(fn($step, $i) => array_filter(['@type' => 'ListItem', 'position' => $i + 1, 'name' => $step[0], 'item' => $step[1] === null ? null : site_url($step[1])]), $steps, array_keys($steps))];
 }
 
 /** One product line in the shape Google Analytics expects. */

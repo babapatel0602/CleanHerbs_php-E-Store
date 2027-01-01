@@ -10,5 +10,6 @@ return array_merge([
     'free_delivery_from' => 499,
     'delivery_fee' => 49,
     'ga4_id' => '',        // your Google Analytics 4 ID, like G-ABC123. Empty means no tracking
+    'setup_code' => '',    // needed to create the admin account on a public server. See README
     'show_errors' => false,
 ], is_file(__DIR__ . '/config.local.php') ? require __DIR__ . '/config.local.php' : []);

@@ -1,1 +1,9 @@
+# Apache rules. They keep private folders and files away from visitors.
 Options -Indexes
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule (^|/)(\.git|includes|database|tests|tools|docs)(/|$) - [F,L]
+</IfModule>
+<FilesMatch "^\.|\.(md|sql|mjs|log)$">
+  Require all denied
+</FilesMatch>

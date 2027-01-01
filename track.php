@@ -5,9 +5,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
     $number = strtoupper(posted('number', 9));
     $email = posted('email', 190);
-    if (login_blocked('track')) $error = 'Too many tries. Please wait 15 minutes.';
+    if (too_many('track', 6, 15)) $error = 'Too many tries. Please wait 15 minutes.';
     elseif (run('SELECT 1 FROM orders WHERE number = ? AND email = ?', [$number, $email])->fetch()) { $_SESSION['my_orders'][] = $number; go('order.php?number=' . $number); }
-    else { run('INSERT INTO login_attempts (who) VALUES (?)', [login_key('track')]); $error = 'We could not find an order with that number and email.'; }
+    else { count_try('track'); $error = 'We could not find an order with that number and email.'; }
 }
 $title = 'Track an order';
 require __DIR__ . '/includes/header.php';

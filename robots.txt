@@ -1,0 +1,5 @@
+# Works when the shop is at the top level of a domain.
+# Add your own line here: Sitemap: https://your-domain.in/sitemap.php
+User-agent: *
+Disallow: /admin/
+Disallow: /api/

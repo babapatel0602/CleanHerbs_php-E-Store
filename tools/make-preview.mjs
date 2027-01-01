@@ -12,8 +12,9 @@ function nameOf(link) {
   if (file === 'shop') return ['shop', q.get('need'), q.get('sort') === 'popular' ? '' : q.get('sort')].filter(Boolean).join('-') + '.html' + url.hash;
   if (file === 'product') return `herb-${q.get('herb')}.html${url.hash}`;
   if (file === 'recipe') return `recipe-${q.get('make')}.html`;
+  if (file === 'guide') return `guide-${q.get('read')}.html`;
   if (file === 'finder') return ['finder', q.get('for'), q.get('how'), q.get('time')].filter(Boolean).join('-') + '.html';
-  return ['index', 'about', 'recipes'].includes(file) ? file + '.html' : 'full-version.html';
+  return ['index', 'about', 'recipes', 'guides', 'questions', 'delivery', 'privacy', 'terms'].includes(file) ? file + '.html' : 'full-version.html';
 }
 
 rmSync(OUT, { recursive: true, force: true });
@@ -33,23 +34,28 @@ for (const [set] of home.matchAll(/<article class="set">[\s\S]*?<\/article>/g)) 
 
 const recipes = [...new Set([...(await page('recipes.php')).matchAll(/recipe\.php\?make=([\w-]+)/g)].map((m) => m[1]))];
 for (const recipe of recipes) shop.sets[recipe] = [...(await page('recipe.php?make=' + recipe)).match(/About the herbs?:([\s\S]*?)<\/p>/)[1].matchAll(/herb=([\w-]+)/g)].map((m) => m[1]);
-const pages = ['index.php', 'about.php', 'finder.php', 'recipes.php', ...recipes.map((r) => 'recipe.php?make=' + r), ...slugs.map((s) => 'product.php?herb=' + s)];
+const guides = [...new Set([...(await page('guides.php')).matchAll(/guide\.php\?read=([\w-]+)/g)].map((m) => m[1]))];
+const pages = ['index.php', 'about.php', 'finder.php', 'recipes.php', 'guides.php', 'questions.php', 'delivery.php', 'privacy.php', 'terms.php', ...guides.map((g) => 'guide.php?read=' + g), ...recipes.map((r) => 'recipe.php?make=' + r), ...slugs.map((s) => 'product.php?herb=' + s)];
 for (const need of ['', 'hair', 'skin', 'daily']) for (const sort of ['', 'low', 'high', 'name']) pages.push(`shop.php?need=${need}&sort=${sort}`);
 const finder = await page('finder.php'), answers = (name) => [...finder.matchAll(new RegExp(`name="${name}" value="(\\w+)"`, 'g'))].map((m) => m[1]);
 for (const a of answers('for')) for (const b of answers('how')) for (const c of answers('time')) pages.push(`finder.php?for=${a}&how=${b}&time=${c}`);
 
 const data = `<script type="application/json" id="shop-data">${JSON.stringify(shop).replaceAll('<', '\\u003c')}</script><script src="preview.js?v=${Date.now()}"></script>`;
+const SAFE = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'";
 const PUBLIC = 'https://babapatel0602.github.io/CleanHerbs_php-E-Store/';
 const convert = (html) => html
-  .replace(/<link rel="canonical"[^>]*>\n/, '<meta name="robots" content="noindex">\n') // a demo shop should not turn up in Google
-  .replace(/<script type="application\/ld\+json">.*?<\/script>\n/s, '')
-  .replaceAll(BASE, PUBLIC).replace(/(og:url" content=")[^"]*/, '$1' + PUBLIC)
+  .replace('<link rel="canonical"', `<meta name="robots" content="noindex">\n<meta http-equiv="Content-Security-Policy" content="${SAFE}">\n<link rel="canonical"`) // a demo shop should not turn up in Google
+  .replace(/,"potentialAction":\{.*?"query-input":"[^"]*"\}/, '')
+  .replace(/https?:\/\/[\w.:-]+\/(?:[\w-]+\/)*?([\w-]+\.php[^"<]*)/g, (all, link) => (all.startsWith(BASE) ? PUBLIC + nameOf(link) : all))
+  .replaceAll(BASE, PUBLIC)
+  .replace('<h2>When you browse</h2>', '<p>This preview has no server. Your cart stays in your own browser, and nothing you type is sent anywhere. The rest of this page is about the full version.</p><h2>When you browse</h2>')
   .replace(/<input type="hidden" name="csrf"[^>]*>/g, '').replace(/<meta name="csrf"[^>]*>\n?/, '')
   .replace(/(href|data-url|action(?=="shop))="([\w-]+\.php[^"]*)"/g, (_, attribute, link) => `${attribute}="${nameOf(link)}"`)
   .replace('<script src="assets/js/app.js', data + '\n<script src="assets/js/app.js');
 for (const path of pages) {
   const html = convert(await page(path));
   if (!html.includes('src="preview.js') || /(href|src)="[^"]*\.php/.test(html)) throw new Error(path + ' would not work without a server');
+  for (const [, facts] of html.matchAll(/ld\+json">(.*?)<\/script>/gs)) JSON.parse(facts); // stops here if the search data is broken
   writeFileSync(OUT + nameOf(path), html);
 }
 

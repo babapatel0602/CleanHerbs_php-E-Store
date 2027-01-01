@@ -1,7 +1,7 @@
 <?php /** @var array $p */ $sold_out = (int) $p['total_stock'] === 0; ?>
 <article class="chip" style="<?= e(colours($p)) ?>" data-slug="<?= e($p['slug']) ?>">
   <a class="chip-link" href="product.php?herb=<?= e($p['slug']) ?>">
-    <img src="<?= e(product_image($p)) ?>" alt="Pouch of <?= e($p['name']) ?> powder" width="1024" height="1024" loading="lazy">
+    <?= picture(product_image($p), 'Pouch of ' . $p['name'] . ' powder', '(max-width: 820px) 50vw, 33vw') ?>
     <span class="chip-text">
       <span class="chip-name"><?= e($p['name']) ?></span>
       <span class="chip-hindi" lang="hi"><?= e($p['hindi']) ?></span>
