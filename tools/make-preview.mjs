@@ -38,7 +38,7 @@ for (const need of ['', 'hair', 'skin', 'daily']) for (const sort of ['', 'low',
 const finder = await page('finder.php'), answers = (name) => [...finder.matchAll(new RegExp(`name="${name}" value="(\\w+)"`, 'g'))].map((m) => m[1]);
 for (const a of answers('for')) for (const b of answers('how')) for (const c of answers('time')) pages.push(`finder.php?for=${a}&how=${b}&time=${c}`);
 
-const data = `<script type="application/json" id="shop-data">${JSON.stringify(shop).replaceAll('<', '\\u003c')}</script><script src="preview.js"></script>`;
+const data = `<script type="application/json" id="shop-data">${JSON.stringify(shop).replaceAll('<', '\\u003c')}</script><script src="preview.js?v=${Date.now()}"></script>`;
 const PUBLIC = 'https://babapatel0602.github.io/CleanHerbs_php-E-Store/';
 const convert = (html) => html
   .replace(/<link rel="canonical"[^>]*>\n/, '<meta name="robots" content="noindex">\n') // a demo shop should not turn up in Google
@@ -46,7 +46,6 @@ const convert = (html) => html
   .replaceAll(BASE, PUBLIC).replace(/(og:url" content=")[^"]*/, '$1' + PUBLIC)
   .replace(/<input type="hidden" name="csrf"[^>]*>/g, '').replace(/<meta name="csrf"[^>]*>\n?/, '')
   .replace(/(href|data-url|action(?=="shop))="([\w-]+\.php[^"]*)"/g, (_, attribute, link) => `${attribute}="${nameOf(link)}"`)
-  .replace(/(assets\/(?:css|js)\/[\w.]+)\?v=\d+/g, '$1')
   .replace('<script src="assets/js/app.js"', data + '\n<script src="assets/js/app.js"');
 for (const path of pages) writeFileSync(OUT + nameOf(path), convert(await page(path)));
 
