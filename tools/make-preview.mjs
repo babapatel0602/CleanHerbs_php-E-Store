@@ -48,6 +48,7 @@ const convert = (html) => html
   .replace(/,"potentialAction":\{.*?"query-input":"[^"]*"\}/, '')
   .replace(/https?:\/\/[\w.:-]+\/(?:[\w-]+\/)*?([\w-]+\.php[^"<]*)/g, (all, link) => (all.startsWith(BASE) ? PUBLIC + nameOf(link) : all))
   .replaceAll(BASE, PUBLIC)
+  .replace(/(<footer[\s\S]*?>Wishlist<\/a>)/, '$1<a href="admin/index.html">Admin demo</a>')
   .replace('<h2>When you browse</h2>', '<p>This preview has no server. Your cart stays in your own browser, and nothing you type is sent anywhere. The rest of this page is about the full version.</p><h2>When you browse</h2>')
   .replace(/<input type="hidden" name="csrf"[^>]*>/g, '').replace(/<meta name="csrf"[^>]*>\n?/, '')
   .replace(/(href|data-url|action(?=="shop))="([\w-]+\.php[^"]*)"/g, (_, attribute, link) => `${attribute}="${nameOf(link)}"`)
@@ -63,8 +64,9 @@ const shots = ['checkout', 'order', 'admin', 'admin-product'].filter((name) => e
 const captions = { checkout: 'Checkout, with cash on delivery', order: 'Order page with live status', admin: 'Admin overview with sales and low stock', 'admin-product': 'Editing a product in the admin area' };
 const shell = convert(await page('about.php'));
 writeFileSync(OUT + 'full-version.html', shell.replace(' aria-current="page"', '').replace(/<title>[^<]*/, '<title>The full version | Clean Herbs').replace(/<main id="main">[\s\S]*?<\/main>/, `<main id="main"><section class="plain"><h1>This part needs the full version</h1>
-<p>You are looking at a preview on GitHub. It has no server, so it cannot take orders, log you in or open the admin area. The full shop runs on PHP and MySQL.</p>
-<p style="margin:1.5rem 0 3rem"><a class="button" href="https://github.com/babapatel0602/CleanHerbs_php-E-Store">See the code and how to run it</a></p>
+<p>You are looking at a preview on GitHub. It has no server, so it cannot take real orders or log you in. The full shop runs on PHP and MySQL.</p>
+<p>You can still try the owner’s side. The admin demo has made-up orders, and every button works.</p>
+<p style="margin:1.5rem 0 3rem;display:flex;flex-wrap:wrap;gap:.8rem"><a class="button" href="admin/index.html">Try the admin demo</a><a class="button outline" href="https://github.com/babapatel0602/CleanHerbs_php-E-Store">See the code</a></p>
 ${shots.map((name) => `<figure style="margin:0 0 3rem"><img src="shots/${name}.webp" alt="${captions[name]}" width="1440" height="900" loading="lazy" style="border:1px solid var(--line)"><figcaption style="margin-top:.6rem">${captions[name]}</figcaption></figure>`).join('\n')}</section></main>`));
 cpSync('assets', OUT + 'assets', { recursive: true, filter: (path) => !/admin\.css|\.htaccess/.test(path) });
 if (shots.length) cpSync('tools/shots', OUT + 'shots', { recursive: true });

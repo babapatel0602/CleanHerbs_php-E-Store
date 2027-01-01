@@ -1,0 +1,20 @@
+/* Only for the GitHub demo. Everything else comes from the real admin.css */
+.demo-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1.5rem; padding: .6rem clamp(1rem, 2vw, 1.5rem); background: #f3c744; color: #241c05; }
+.demo-bar div { display: flex; flex-wrap: wrap; gap: .5rem; }
+.demo-bar button { padding: .35rem 1.1rem; border: 1.5px solid #241c05; border-radius: 99px; background: none; font-weight: 700; }
+.demo-bar button[data-new] { background: #241c05; color: #fff; }
+.demo-bar button:hover { background: #fff; color: #241c05; }
+main:focus { outline: 0; }
+.slow { animation: slow 1.5s step-end; } /* seen only when a file is late */
+@keyframes slow { from { visibility: hidden; } }
+@media (min-width: 821px) { aside { height: calc(100vh - 3.6rem); } } /* leaves room for the yellow bar */
+.try { padding: 1.3rem 1.5rem 1.5rem; background: #eef2e4; }
+.try > div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.try ol { margin: 0; padding: 0; list-style: none; counter-reset: task; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .9rem 2rem; }
+.try li { counter-increment: task; display: grid; grid-template-columns: 2rem 1fr; align-items: start; }
+.try li::before { content: counter(task); font: 400 1.5rem/1.1 'Rozha One', serif; color: var(--accent); }
+.try .ticked { color: var(--soft); }
+.try .ticked::before { content: '✓'; font: 700 1.25rem/1.3 system-ui, sans-serif; }
+tr.fresh td { animation: fresh 3.5s ease-out; }
+@keyframes fresh { 0%, 35% { background: #ffe7a8; } }
+@media (prefers-reduced-motion: reduce) { tr.fresh td { animation: none; background: #ffe7a8; } }

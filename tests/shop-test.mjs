@@ -136,6 +136,9 @@ test('reviews need a delivered order and the admin’s approval', async () => {
   await buyer.send('product.php?herb=hibiscus', say);
   assert.ok(!(await admin.open('admin/reviews.php')).text.includes('Lovely colour'));
   const id = (await admin.open('admin/orders.php?q=' + placed)).text.match(/order\.php\?id=(\d+)/)[1];
+  const clock = (at) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).format(at).replace(' at ', ', ');
+  const shown = (await admin.open('admin/order.php?id=' + id)).text.match(/Placed (\d+ \w+ \d+, [\d:]+ [ap]m)/)[1];
+  assert.ok([0, 1, 2].some((minutes) => clock(Date.now() - minutes * 6e4) === shown), 'the order time should be Indian time, but shows ' + shown);
   await admin.send('admin/order.php?id=' + id, { status: 'Delivered' });
   await buyer.send('product.php?herb=hibiscus', say);
   assert.ok(!(await stranger.open('product.php?herb=hibiscus')).text.includes('Lovely colour'));
