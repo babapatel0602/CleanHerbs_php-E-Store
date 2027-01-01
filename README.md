@@ -41,7 +41,7 @@ A full online shop for Ayurvedic powders, built with PHP and MySQL. Every page t
 **For marketing**
 - A unique title and description on every page, which the admin can edit for each product
 - Structured data for products, recipes, guides, questions and breadcrumbs, and a sitemap at `sitemap.php`
-- Share pictures for WhatsApp and social media, and half-size pictures for phones
+- Share pictures for WhatsApp and social media, and smaller pictures for phones
 - Google Analytics 4 sales events: `view_item`, `add_to_cart`, `begin_checkout` and `purchase`. Add your ID as `ga4_id` in `includes/config.local.php`. Without an ID, nothing is tracked. Ask visitors for consent where the law needs it
 
 ## How it stays safe

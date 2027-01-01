@@ -48,7 +48,7 @@ require __DIR__ . '/includes/header.php';
 ?>
 <?= $chosen ? track('view_item', (float) $chosen['price'], [ga_item($p + $chosen)]) : '' ?>
 <article class="pd">
-  <div class="pd-image"><?= picture(product_image($p), 'Pouch of ' . $p['name'] . ' powder with the herb beside it', '(max-width: 820px) 100vw, 52vw', 'fetchpriority="high"') ?></div>
+  <div class="pd-image"><?= picture(product_image($p), 'Pouch of ' . $p['name'] . ' powder with the herb beside it', '(max-width: 820px) 100vw, 60vw', 'fetchpriority="high"') ?></div>
   <div class="pd-info">
     <nav class="crumbs" aria-label="You are here"><a href="index.php">Home</a><a href="shop.php">All herbs</a><a href="shop.php?need=<?= e($p['need']) ?>"><?= NEEDS[$p['need']] ?></a></nav>
     <p class="pd-hindi" lang="hi"><?= e($p['hindi']) ?></p>

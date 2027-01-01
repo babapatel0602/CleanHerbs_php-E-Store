@@ -27,13 +27,13 @@ require __DIR__ . '/includes/header.php';
     <p class="hero-actions"><a class="button" href="shop.php">See all <?= count($all) ?> herbs</a><a class="link" href="finder.php">Help me choose</a></p>
   </div>
   <a class="hero-product" href="product.php?herb=<?= e($first['slug']) ?>" data-hero-link>
-    <?= picture(product_image($first), 'Pouch of ' . $first['name'] . ' powder', '(max-width: 820px) 100vw, 53vw', 'fetchpriority="high" data-hero-image') ?>
+    <?= picture(product_image($first), 'Pouch of ' . $first['name'] . ' powder', '(max-width: 820px) 100vw, 60vw', 'fetchpriority="high" data-hero-image') ?>
   </a>
   <p class="hero-name" aria-live="polite"><span lang="hi" data-hero-hindi><?= e($first['hindi']) ?></span><span data-hero-name><?= e($first['name']) ?></span><span data-hero-price>From <?= money($first['from_price']) ?></span></p>
   <div class="swatches" role="group" aria-label="Pick a herb">
     <?php foreach ($featured as $i => $p): ?>
     <button type="button" style="<?= e(colours($p)) ?>" aria-pressed="<?= $i === 0 ? 'true' : 'false' ?>"
-      data-name="<?= e($p['name']) ?>" data-hindi="<?= e($p['hindi']) ?>" data-price="From <?= money($p['from_price']) ?>" data-image="<?= e(product_image($p)) ?>" data-url="product.php?herb=<?= e($p['slug']) ?>"><span class="sr"><?= e($p['name']) ?></span></button>
+      data-name="<?= e($p['name']) ?>" data-hindi="<?= e($p['hindi']) ?>" data-price="From <?= money($p['from_price']) ?>" data-image="<?= e(product_image($p)) ?>" data-set="<?= e(picture_set(product_image($p))) ?>" data-url="product.php?herb=<?= e($p['slug']) ?>"><span class="sr"><?= e($p['name']) ?></span></button>
     <?php endforeach ?>
   </div>
 </section>

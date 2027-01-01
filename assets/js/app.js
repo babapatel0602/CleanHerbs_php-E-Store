@@ -122,12 +122,12 @@ if (hero) {
   addEventListener('scroll', () => top.classList.toggle('down', scrollY > hero.offsetHeight - 80), { passive: true });
   const swatches = $$('.swatches button', hero);
   // The other pictures wait until the page is ready, so they never slow down the first one.
-  addEventListener('load', () => setTimeout(() => swatches.slice(1).forEach((swatch) => { new Image().src = swatch.dataset.image; }), 2500));
+  addEventListener('load', () => setTimeout(() => swatches.slice(1).forEach((swatch) => Object.assign(new Image(), { sizes: $('[data-hero-image]').sizes, srcset: swatch.dataset.set })), 2500));
   const show = (swatch) => {
     for (const name of ['--field', '--pigment', '--ink']) document.body.style.setProperty(name, swatch.style.getPropertyValue(name));
     swatches.forEach((other) => other.setAttribute('aria-pressed', other === swatch));
     const image = $('[data-hero-image]');
-    image.removeAttribute('srcset'); // the first herb's small picture must not win
+    image.srcset = swatch.dataset.set;
     image.src = swatch.dataset.image;
     image.alt = `Pouch of ${swatch.dataset.name} powder`;
     $('[data-hero-link]').href = swatch.dataset.url;

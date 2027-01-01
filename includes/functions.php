@@ -298,12 +298,20 @@ function product_image(array $p): string
     return $file !== '' && is_file(__DIR__ . '/../assets/img/products/' . $file) ? 'assets/img/products/' . $file : 'assets/img/no-image.svg';
 }
 
-/** Adds a half-size version for phones, when there is one. */
+/** Lists the smaller versions of a picture, when there are any, so a phone can pick the right one. */
+function picture_set(string $file): string
+{
+    $set = '';
+    foreach ([512, 768] as $width) {
+        $small = preg_replace('/\.webp$/', "-$width.webp", $file);
+        if ($small !== $file && is_file(__DIR__ . '/../' . $small)) $set .= "$small {$width}w, ";
+    }
+    return $set . $file . ' 1024w';
+}
+
 function picture(string $file, string $alt, string $sizes, string $more = 'loading="lazy"'): string
 {
-    $small = preg_replace('/\.webp$/', '-512.webp', $file);
-    $set = $small !== $file && is_file(__DIR__ . '/../' . $small) ? ' srcset="' . e($small) . ' 512w, ' . e($file) . ' 1024w" sizes="' . $sizes . '"' : '';
-    return '<img src="' . e($file) . '"' . $set . ' alt="' . e($alt) . '" width="1024" height="1024" ' . $more . '>';
+    return '<img src="' . e($file) . '" srcset="' . e(picture_set($file)) . '" sizes="' . $sizes . '" alt="' . e($alt) . '" width="1024" height="1024" ' . $more . '>';
 }
 
 /** Splits text saved one per line, such as "Dal: Stir it in" or "Question?|Answer". */

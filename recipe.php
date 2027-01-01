@@ -19,7 +19,7 @@ $price = array_sum(array_column($used, 'from_price'));
 require __DIR__ . '/includes/header.php';
 ?>
 <article class="pd">
-  <div class="pd-image"><?= picture($picture, $r['name'], '(max-width: 820px) 100vw, 52vw', 'fetchpriority="high"') ?></div>
+  <div class="pd-image"><?= picture($picture, $r['name'], '(max-width: 820px) 100vw, 60vw', 'fetchpriority="high"') ?></div>
   <div class="pd-info">
     <nav class="crumbs" aria-label="You are here"><a href="index.php">Home</a><a href="recipes.php">Recipes</a></nav>
     <p class="pd-hindi" lang="hi"><?= e($r['hindi']) ?></p>
