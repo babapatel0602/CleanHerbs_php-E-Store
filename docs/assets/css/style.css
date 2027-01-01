@@ -72,13 +72,13 @@ button.text { border: 0; background: none; padding: .5rem; font-weight: 700; tex
 
 /* Hero: the whole first screen takes the colour of the chosen herb */
 .hero { position: relative; display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); min-height: min(calc(100svh - var(--top)), 56rem); background: var(--field); color: var(--ink); overflow: hidden; }
-.hero-text { align-self: center; padding: 2rem 0 7rem var(--pad); position: relative; z-index: 2; }
-.hero-text h1 { font-size: clamp(3.1rem, 7.6vw, 7.6rem); line-height: .98; }
+.hero-text { align-self: center; padding: 2rem 0 10rem var(--pad); position: relative; z-index: 2; }
+.hero-text h1 { font-size: clamp(3.1rem, min(7.6vw, 11.5svh), 7.6rem); line-height: .98; }
 .hero-text p { margin-top: 1.5rem; font-size: 1.25rem; max-width: 31ch; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.8rem; max-width: none !important; }
-.hero-product { align-self: end; justify-self: end; height: 100%; display: flex; align-items: center; }
-.hero-product img { width: min(100%, calc(100svh - var(--top))); aspect-ratio: 1; object-fit: cover; mask-image: linear-gradient(90deg, transparent, #000 26%), linear-gradient(transparent, #000 14% 88%, transparent); mask-composite: intersect; }
-.hero-name { position: absolute; right: var(--pad); bottom: 1.8rem; display: flex; gap: .8rem; align-items: baseline; font-weight: 500; z-index: 2; }
+.hero-product { position: absolute; inset: 0 0 0 47%; }
+.hero-product img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; mask-image: linear-gradient(90deg, transparent, #000 30%), linear-gradient(transparent, #000 16%); mask-composite: intersect; }
+.hero-name { position: absolute; left: var(--pad); bottom: 5.6rem; display: flex; gap: .8rem; align-items: baseline; font-weight: 500; z-index: 2; }
 .hero-name [lang] { font: 400 1.9rem/1 var(--display); }
 .swatches { position: absolute; left: var(--pad); bottom: 1.6rem; display: flex; gap: .55rem; z-index: 3; }
 .swatches button { width: 3rem; height: 3rem; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--pigment), #fff 28%), var(--pigment) 58%, color-mix(in srgb, var(--pigment), #000 16%)); transition: transform .35s var(--ease), box-shadow .35s; }
@@ -374,9 +374,10 @@ html:not(.js) .finder-herbs { display: none; }
   .chip-foot { padding: .4rem 1rem 1rem; }
   .hero { grid-template-columns: 1fr; min-height: 0; padding-bottom: 5.6rem; }
   .hero-text { padding: 1.4rem var(--pad) 0; }
+  .hero-text h1 { font-size: clamp(2.9rem, 12vw, 5rem); }
   .hero-text p { margin-top: .9rem; font-size: 1.125rem; }
-  .hero-product { justify-self: center; margin-top: -1.2rem; }
-  .hero-product img { width: min(100vw, 52svh); mask-image: linear-gradient(90deg, transparent, #000 16% 84%, transparent), linear-gradient(transparent, #000 12% 86%, transparent); }
+  .hero-product { position: static; justify-self: center; margin-top: -1.2rem; }
+  .hero-product img { width: min(100vw, 52svh); height: auto; aspect-ratio: 1; mask-image: linear-gradient(90deg, transparent, #000 16% 84%, transparent), linear-gradient(transparent, #000 12% 86%, transparent); }
   .hero-name { left: var(--pad); right: var(--pad); bottom: 4.9rem; }
   .hero-name :last-child { margin-left: auto; }
   .swatches { bottom: 1.2rem; gap: .7rem; }
