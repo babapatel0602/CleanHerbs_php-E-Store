@@ -1,0 +1,57 @@
+// Copies the running shop into docs/ as plain pages, so GitHub can show it.
+// Run with a fresh database: node tools/make-preview.mjs http://localhost/cleanherbs/
+import { mkdirSync, writeFileSync, cpSync, rmSync, existsSync, readFileSync } from 'node:fs';
+
+const BASE = process.argv[2] ?? 'http://localhost/cleanherbs/';
+const OUT = 'docs/';
+const page = async (path) => { const r = await fetch(new URL(path, BASE)); if (!r.ok) throw new Error(path + ' ' + r.status); return r.text(); };
+const plain = (text) => text.replaceAll('&amp;', '&');
+
+function nameOf(link) {
+  const url = new URL(plain(link), 'http://x/'), q = url.searchParams, file = url.pathname.slice(1).replace('.php', '');
+  if (file === 'shop') return ['shop', q.get('need'), q.get('sort') === 'popular' ? '' : q.get('sort')].filter(Boolean).join('-') + '.html' + url.hash;
+  if (file === 'product') return `herb-${q.get('herb')}.html${url.hash}`;
+  if (file === 'finder') return ['finder', q.get('for'), q.get('how'), q.get('time')].filter(Boolean).join('-') + '.html';
+  return ['index', 'about'].includes(file) ? file + '.html' : 'full-version.html';
+}
+
+rmSync(OUT, { recursive: true, force: true });
+mkdirSync(OUT);
+const first = await page('shop.php');
+const slugs = [...first.matchAll(/data-slug="([\w-]+)"/g)].map((m) => m[1]);
+const shop = { herbs: {}, sizes: {}, sets: {} };
+for (const slug of slugs) {
+  const html = await page('product.php?herb=' + slug);
+  const sizes = [...html.matchAll(/name="size" value="(\d+)" data-price="₹([\d,.]+)" data-stock="(\d+)"[\s\S]*?<b>([^<]+)<\/b>/g)];
+  for (const [, id, price, stock, grams] of sizes) shop.sizes[id] = { herb: slug, price: Number(price.replaceAll(',', '')), stock: Number(stock), grams };
+  shop.herbs[slug] = { name: html.match(/<h1>([^<]+)/)[1], hindi: html.match(/pd-hindi" lang="hi">([^<]+)/)[1], text: html.match(/pd-text">([^<]+)/)[1], price: '₹' + sizes[0][2], first: sizes[0][1],
+    image: html.match(/pd-image"><img src="([^"]+)/)[1], colours: html.match(/<body class="product" style="([^"]+)/)[1] };
+}
+const home = await page('index.php');
+for (const [set] of home.matchAll(/<article class="set">[\s\S]*?<\/article>/g)) shop.sets[set.match(/name="set" value="([\w-]+)/)[1]] = [...set.matchAll(/herb=([\w-]+)/g)].map((m) => m[1]);
+
+const pages = ['index.php', 'about.php', 'finder.php', ...slugs.map((s) => 'product.php?herb=' + s)];
+for (const need of ['', 'hair', 'skin', 'daily']) for (const sort of ['', 'low', 'high', 'name']) pages.push(`shop.php?need=${need}&sort=${sort}`);
+const finder = await page('finder.php'), answers = (name) => [...finder.matchAll(new RegExp(`name="${name}" value="(\\w+)"`, 'g'))].map((m) => m[1]);
+for (const a of answers('for')) for (const b of answers('how')) for (const c of answers('time')) pages.push(`finder.php?for=${a}&how=${b}&time=${c}`);
+
+const data = `<script type="application/json" id="shop-data">${JSON.stringify(shop).replaceAll('<', '\\u003c')}</script><script src="preview.js"></script>`;
+const convert = (html) => html
+  .replace(/<input type="hidden" name="csrf"[^>]*>/g, '').replace(/<meta name="csrf"[^>]*>\n?/, '')
+  .replace(/(href|data-url|action(?=="shop))="([\w-]+\.php[^"]*)"/g, (_, attribute, link) => `${attribute}="${nameOf(link)}"`)
+  .replace(/(assets\/(?:css|js)\/[\w.]+)\?v=\d+/g, '$1')
+  .replace('<script src="assets/js/app.js"', data + '\n<script src="assets/js/app.js"');
+for (const path of pages) writeFileSync(OUT + nameOf(path), convert(await page(path)));
+
+const shots = ['checkout', 'order', 'admin', 'admin-product'].filter((name) => existsSync(`tools/shots/${name}.webp`));
+const captions = { checkout: 'Checkout, with cash on delivery', order: 'Order page with live status', admin: 'Admin overview with sales and low stock', 'admin-product': 'Editing a product in the admin area' };
+const shell = convert(await page('about.php'));
+writeFileSync(OUT + 'full-version.html', shell.replace(' aria-current="page"', '').replace(/<title>[^<]*/, '<title>The full version | Clean Herbs').replace(/<main id="main">[\s\S]*?<\/main>/, `<main id="main"><section class="plain"><h1>This part needs the full version</h1>
+<p>You are looking at a preview on GitHub. It has no server, so it cannot take orders, log you in or open the admin area. The full shop runs on PHP and MySQL.</p>
+<p style="margin:1.5rem 0 3rem"><a class="button" href="https://github.com/babapatel0602/CleanHerbs_php-E-Store">See the code and how to run it</a></p>
+${shots.map((name) => `<figure style="margin:0 0 3rem"><img src="shots/${name}.webp" alt="${captions[name]}" width="1440" height="900" loading="lazy" style="border:1px solid var(--line)"><figcaption style="margin-top:.6rem">${captions[name]}</figcaption></figure>`).join('\n')}</section></main>`));
+cpSync('assets', OUT + 'assets', { recursive: true, filter: (path) => !/admin\.css|\.htaccess/.test(path) });
+if (shots.length) cpSync('tools/shots', OUT + 'shots', { recursive: true });
+writeFileSync(OUT + 'preview.js', readFileSync('tools/preview.js'));
+writeFileSync(OUT + '.nojekyll', '');
+console.log(pages.length + 1, 'pages written to docs/');

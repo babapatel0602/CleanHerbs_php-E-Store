@@ -1,0 +1,177 @@
+// Tests the running shop from the outside, the way a browser uses it.
+// Use a freshly imported database: node tests/shop-test.mjs http://localhost/cleanherbs/ [second address]
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+
+const BASE = process.argv[2] ?? 'http://localhost/cleanherbs/';
+const SECOND = process.argv[3] ?? BASE;
+const secret = () => randomBytes(9).toString('hex');
+
+class Visitor {
+  constructor(base = BASE) { this.base = base; this.jar = {}; }
+  async open(path, options = {}) {
+    const response = await fetch(new URL(path, this.base), { redirect: 'manual', ...options, headers: { cookie: Object.entries(this.jar).map(([k, v]) => `${k}=${v}`).join('; '), ...options.headers } });
+    for (const line of response.headers.getSetCookie()) { const [, k, v] = line.match(/^([^=]+)=([^;]*)/); this.jar[k] = v; }
+    const text = await response.text();
+    assert.doesNotMatch(text, /<b>(Warning|Fatal error|Notice|Deprecated)<\/b>/, path + ' shows a PHP error');
+    return { code: response.status, to: response.headers.get('location'), text, json: () => JSON.parse(text) };
+  }
+  async token() { return (await this.open('about.php')).text.match(/name="csrf" content="(\w+)"/)[1]; }
+  async send(path, fields, headers = {}) {
+    const body = new FormData();
+    for (const [k, v] of Object.entries({ csrf: await this.token(), ...fields })) body.append(k, v);
+    return this.open(path, { method: 'POST', body, headers });
+  }
+  cart(fields) { return this.send('api/cart.php', fields, { accept: 'application/json' }).then((r) => r.json()); }
+  async sizes(herb) { return [...(await this.open('product.php?herb=' + herb)).text.matchAll(/name="size" value="(\d+)" data-price="([^"]+)" data-stock="(\d+)"/g)].map((m) => ({ id: m[1], price: m[2], stock: Number(m[3]) })); }
+  order(more = {}) { return this.send('checkout.php', { name: 'Test Buyer', email: 'buyer@example.com', phone: '9999999999', address: '12 Test Street, Sample Nagar', city: 'Pune', state: 'Maharashtra', pincode: '411001', note: '', payment: 'cod', ...more }); }
+}
+const tests = [];
+const test = (name, run) => tests.push([name, run]);
+const admin = new Visitor(), buyer = new Visitor(), stranger = new Visitor();
+const buyerPassword = secret();
+let placed, buyerId = `buyer-${secret()}@example.com`;
+
+test('the first account is the admin and later ones are not', async () => {
+  assert.match((await admin.send('register.php', { name: 'Shop Owner', email: 'owner@example.com', password: secret() })).to, /admin/);
+  assert.equal((await admin.open('admin/index.php')).code, 200);
+  assert.equal((await buyer.send('register.php', { name: '<b>Buyer</b>', email: buyerId, password: buyerPassword })).to, 'account.php');
+  for (const page of ['index', 'orders', 'order', 'products', 'product', 'reviews', 'coupons', 'messages']) {
+    for (const person of [buyer, stranger]) assert.equal((await person.open(`admin/${page}.php`)).to, '../login.php', page);
+  }
+});
+test('names are shown as text, never as code', async () => {
+  const { text } = await buyer.open('account.php');
+  assert.ok(text.includes('&lt;b&gt;Buyer') && !text.includes('<b>Buyer'));
+});
+test('forms without the secret token are refused', async () => {
+  const body = new FormData(); body.append('do', 'add'); body.append('size', '1');
+  assert.equal((await stranger.open('api/cart.php', { method: 'POST', body, headers: { accept: 'application/json' } })).code, 419);
+  assert.equal((await stranger.cart({ do: 'x' })).count, 0);
+});
+test('search works in English and Hindi, and ignores tricks', async () => {
+  const find = async (q) => (await stranger.open('api/search.php?q=' + encodeURIComponent(q))).json().results.map((r) => r.name);
+  assert.deepEqual(await find('mori'), ['Moringa']);
+  assert.deepEqual(await find('हल्दी'), ['Turmeric']);
+  assert.deepEqual(await find("' OR 1=1 --"), []);
+  assert.deepEqual(await find('%%'), []);
+});
+test('filter and sort', async () => {
+  const names = (await stranger.open('shop.php?need=hair&sort=low')).text.match(/chip-name">[^<]+/g).map((t) => t.slice(11));
+  assert.deepEqual(names, ['Reetha', 'Shikakai', 'Hibiscus', 'Amla']);
+});
+test('strange addresses never show an error', async () => {
+  for (const page of ['shop.php?need[]=1&sort[]=1&q[]=1', 'product.php?herb[]=1', 'order.php?number[]=1', 'finder.php?for[]=1', 'api/search.php?q[]=1']) assert.ok((await stranger.open(page)).code < 500, page);
+  for (const page of ['orders.php?status[]=1&q[]=1&page[]=1', 'orders.php?page=999999', 'order.php?id[]=1', 'product.php?id=abc']) assert.ok((await admin.open('admin/' + page)).code < 500, page);
+});
+test('the cart adds up, and never goes past the stock', async () => {
+  const [hibiscus] = await buyer.sizes('hibiscus');
+  const big = (await buyer.sizes('hibiscus'))[2];
+  let cart = await buyer.cart({ do: 'add', size: hibiscus.id, quantity: 2 });
+  assert.equal(cart.total, '₹409'); // 2 x 180 + 49 delivery
+  cart = await buyer.cart({ do: 'add', size: big.id, quantity: 50 });
+  assert.equal(cart.count, 2 + big.stock);
+  cart = await buyer.cart({ do: 'set', size: big.id, quantity: 0 });
+  assert.equal(cart.count, 2);
+  cart = await buyer.cart({ do: 'add', size: hibiscus.id, quantity: -5 });
+  assert.equal(cart.count, 3);
+  assert.ok((await buyer.cart({ do: 'add', size: '99999' })).error);
+});
+test('discount codes', async () => {
+  assert.match((await buyer.cart({ do: 'coupon', code: 'nope' })).error, /does not work/);
+  const cart = await buyer.cart({ do: 'coupon', code: 'herbs10' }); // 540 - 54 = 486, + 49
+  assert.equal(cart.total, '₹535');
+  await stranger.cart({ do: 'add', size: (await stranger.sizes('turmeric'))[0].id });
+  assert.match((await stranger.cart({ do: 'coupon', code: 'HERBS10' })).error, /needs ₹300/);
+});
+test('ready-made sets add every herb', async () => {
+  const visitor = new Visitor();
+  assert.equal((await visitor.cart({ do: 'bundle', set: 'wash-day' })).count, 3);
+  assert.ok((await visitor.cart({ do: 'bundle', set: 'zzz' })).error);
+});
+test('checkout explains what is missing and keeps what was typed', async () => {
+  const { code, text } = await buyer.order({ phone: '123', pincode: '0', city: '' });
+  assert.equal(code, 200);
+  for (const words of ['10-digit mobile', '6-digit PIN', 'city or town', 'Test Buyer']) assert.ok(text.includes(words), words);
+});
+test('an order saves the address, lowers the stock and empties the cart', async () => {
+  const before = (await buyer.sizes('hibiscus'))[0].stock;
+  const { to } = await buyer.order();
+  placed = to.match(/CH\d{7}/)[0];
+  const { text } = await buyer.open(to);
+  for (const words of ['12 Test Street', '411001', '₹535', 'Thank you']) assert.ok(text.includes(words), words);
+  assert.equal((await buyer.sizes('hibiscus'))[0].stock, before - 3);
+  assert.equal((await buyer.cart({ do: 'x' })).count, 0);
+});
+test('nobody else can open that order', async () => {
+  assert.equal((await stranger.open('order.php?number=' + placed)).to, 'track.php');
+  assert.equal((await stranger.send('track.php', { number: placed, email: 'wrong@example.com' })).code, 200);
+  assert.match((await stranger.send('track.php', { number: placed, email: 'buyer@example.com' })).to, /order\.php/);
+  assert.equal((await stranger.open('order.php?number=' + placed)).code, 200);
+});
+test('two people cannot both buy the last packs', async () => {
+  const size = (await stranger.sizes('hibiscus'))[2];
+  const two = [new Visitor(BASE), new Visitor(SECOND)];
+  for (const person of two) { await person.cart({ do: 'add', size: size.id, quantity: size.stock }); await person.token(); }
+  const where = (await Promise.all(two.map((person) => person.order()))).map((r) => r.to);
+  assert.deepEqual(where.map((to) => to.startsWith('order.php')).sort(), [false, true], String(where));
+  assert.equal((await stranger.sizes('hibiscus')).some((s) => s.id === size.id && s.stock > 0), false);
+});
+test('cancelling puts the stock back, once', async () => {
+  const person = new Visitor();
+  const size = (await person.sizes('neem'))[0];
+  await person.cart({ do: 'add', size: size.id, quantity: 4 });
+  const { to } = await person.order();
+  assert.equal((await person.sizes('neem'))[0].stock, size.stock - 4);
+  for (let i = 0; i < 2; i++) await person.send(to, { do: 'cancel' });
+  assert.equal((await person.sizes('neem'))[0].stock, size.stock);
+});
+test('reviews need a delivered order and the admin’s approval', async () => {
+  const say = { rating: 5, body: 'Lovely colour <script>alert(1)</script>' };
+  await buyer.send('product.php?herb=hibiscus', say);
+  assert.ok(!(await admin.open('admin/reviews.php')).text.includes('Lovely colour'));
+  const id = (await admin.open('admin/orders.php?q=' + placed)).text.match(/order\.php\?id=(\d+)/)[1];
+  await admin.send('admin/order.php?id=' + id, { status: 'Delivered' });
+  await buyer.send('product.php?herb=hibiscus', say);
+  assert.ok(!(await stranger.open('product.php?herb=hibiscus')).text.includes('Lovely colour'));
+  const review = (await admin.open('admin/reviews.php')).text.match(/name="id" value="(\d+)"/)[1];
+  await admin.send('admin/reviews.php', { id: review, status: 'shown' });
+  const { text } = await stranger.open('product.php?herb=hibiscus');
+  assert.ok(text.includes('Lovely colour &lt;script&gt;'));
+  await buyer.send('product.php?herb=hibiscus', say);
+  assert.equal((await admin.open('admin/reviews.php')).text.match(/Lovely colour/g).length, 1);
+});
+const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+const herb = { name: 'Test Brahmi', need: 'daily', short_text: 'A test herb.', description: 'Test.', how_to_use: 'Test.', color_field: '#ccddcc', color_pigment: '#336633', color_ink: '#112211', active: 'on', 'price[100]': '99.50', 'stock[100]': '5' };
+test('the admin can add a product, and only real pictures are accepted', async () => {
+  const fake = await admin.send('admin/product.php', { ...herb, picture: new File(['<?php echo 1;'], 'photo.jpg', { type: 'image/jpeg' }) });
+  assert.match(fake.text, /choose a JPG, PNG or WebP/);
+  assert.match((await admin.send('admin/product.php', { ...herb, color_field: 'red;}' })).text, /valid colours/);
+  assert.equal((await admin.send('admin/product.php', { ...herb, picture: new File([pixel], 'x.php', { type: 'image/png' }) })).to, 'products.php');
+  const { text } = await stranger.open('product.php?herb=test-brahmi');
+  assert.match(text, /₹99\.50/);
+  assert.match(text, /products\/test-brahmi-\w{8}\.webp/);
+});
+test('wishlist is kept after logging in', async () => {
+  const guest = new Visitor();
+  const id = (await guest.open('product.php?herb=rose')).text.match(/name="product" value="(\d+)"/)[1];
+  await guest.send('api/wishlist.php', { product: id }, { accept: 'application/json' });
+  assert.equal((await guest.send('login.php', { email: buyerId, password: buyerPassword })).to, 'account.php');
+  assert.ok((await guest.open('wishlist.php')).text.includes('data-slug="rose"'));
+});
+test('contact messages reach the admin', async () => {
+  await stranger.send('contact.php', { name: 'Asha', email: 'asha@example.com', body: 'Do you sell 1 kg packs?', website: '' });
+  assert.ok((await admin.open('admin/messages.php')).text.includes('1 kg packs'));
+});
+test('guessing passwords is blocked after six tries', async () => {
+  const thief = new Visitor();
+  for (let i = 0; i < 6; i++) await thief.send('login.php', { email: buyerId, password: 'wrong-' + i });
+  assert.match((await thief.send('login.php', { email: buyerId, password: buyerPassword })).text, /wait 15 minutes/);
+});
+
+let failed = 0;
+for (const [name, run] of tests) {
+  try { await run(); console.log('PASS ', name); } catch (error) { failed++; console.log('FAIL ', name, '\n     ', String(error.message).split('\n').slice(0, 6).join('\n      ')); }
+}
+console.log(`\n${tests.length - failed} of ${tests.length} tests passed`);
+process.exit(failed ? 1 : 0);

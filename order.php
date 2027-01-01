@@ -1,0 +1,42 @@
+<?php
+require __DIR__ . '/includes/functions.php';
+$number = asked('number');
+$order = run('SELECT * FROM orders WHERE number = ?', [$number])->fetch();
+// Only the person who placed the order, or an admin, may open it.
+$mine = $order && (in_array($number, $_SESSION['my_orders'] ?? [], true) || (user() && ($order['user_id'] === user()['id'] || user()['is_admin'])));
+if (!$mine) { flash('Enter the order number and email to see that order.', 'bad'); go('track.php'); }
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && posted('do') === 'cancel') {
+    check_csrf();
+    db()->beginTransaction();
+    $now = run('SELECT status FROM orders WHERE id = ? FOR UPDATE', [$order['id']])->fetchColumn();
+    if ($now === 'Placed') {
+        run("UPDATE orders SET status = 'Cancelled' WHERE id = ?", [$order['id']]);
+        run('UPDATE product_sizes s JOIN order_items i ON i.size_id = s.id SET s.stock = s.stock + i.quantity WHERE i.order_id = ?', [$order['id']]);
+        flash('Your order is cancelled.');
+    } else flash('This order can no longer be cancelled.', 'bad');
+    db()->commit();
+    go('order.php?number=' . $number);
+}
+$items = run('SELECT i.*, p.slug, p.image, p.color_field, p.color_pigment, p.color_ink FROM order_items i LEFT JOIN products p ON p.id = i.product_id WHERE i.order_id = ?', [$order['id']])->fetchAll();
+$steps = array_slice(STATUSES, 0, 4);
+$at = array_search($order['status'], $steps, true);
+$title = 'Order ' . $number;
+require __DIR__ . '/includes/header.php';
+?>
+<section class="plain">
+  <h1><?= isset($_GET['new']) ? 'Thank you, ' . e(strtok($order['name'], ' ')) : 'Order ' . e($number) ?></h1>
+  <p>Order <b><?= e($number) ?></b>, placed on <?= date('j F Y', strtotime($order['created_at'])) ?>.<?= isset($_GET['new']) ? ' Keep this number to track it.' : '' ?></p>
+  <?php if ($order['status'] === 'Cancelled'): ?><p style="margin:2rem 0"><b>This order was cancelled.</b></p>
+  <?php else: ?><ol class="steps"><?php foreach ($steps as $i => $step): ?><li class="<?= $i <= $at ? 'done' : '' ?>"<?= $i === $at ? ' aria-current="step"' : '' ?>><?= $step ?></li><?php endforeach ?></ol><?php endif ?>
+  <div class="split">
+    <div><ul class="lines"><?php foreach ($items as $item): ?><li<?= $item['slug'] ? ' style="' . e(colours($item)) . '"' : '' ?>><img src="<?= e(product_image($item)) ?>" alt="" width="96" height="96"><div><span class="line-name"><?= e($item['name']) ?></span><span class="soft"><?= size_label($item['grams']) ?>, <?= $item['quantity'] ?> <?= $item['quantity'] == 1 ? 'pack' : 'packs' ?></span><?php if ($order['status'] === 'Delivered' && $item['slug']): ?><br><a href="product.php?herb=<?= e($item['slug']) ?>#reviews">Write a review</a><?php endif ?></div><span class="line-price"><?= money($item['price'] * $item['quantity']) ?></span></li><?php endforeach ?></ul></div>
+    <aside class="summary"><h2>Summary</h2>
+      <dl class="totals"><div><dt>Items</dt><dd><?= money($order['subtotal']) ?></dd></div><?php if ($order['discount'] > 0): ?><div><dt>Discount (<?= e($order['coupon']) ?>)</dt><dd><?= money(-$order['discount']) ?></dd></div><?php endif ?><div><dt>Delivery</dt><dd><?= $order['delivery'] > 0 ? money($order['delivery']) : 'Free' ?></dd></div><div class="grand"><dt>Total</dt><dd><?= money($order['total']) ?></dd></div></dl>
+      <p><b>Payment</b><br><?= $order['payment'] === 'cod' ? 'Cash on delivery' : 'Online payment (demo)' ?></p>
+      <p style="margin-top:1rem"><b>Deliver to</b><br><?= e($order['name']) ?><br><?= e($order['address']) ?><br><?= e($order['city']) ?>, <?= e($order['state']) ?> <?= e($order['pincode']) ?><br><?= e($order['phone']) ?></p>
+      <p class="no-print" style="margin-top:1.4rem"><button class="text" style="padding-left:0" onclick="print()">Print</button></p>
+      <?php if ($order['status'] === 'Placed'): ?><form method="post" class="no-print"><?= csrf_field() ?><input type="hidden" name="do" value="cancel"><button class="text" style="padding-left:0">Cancel this order</button></form><?php endif ?>
+    </aside>
+  </div>
+</section>
+<?php require __DIR__ . '/includes/footer.php' ?>

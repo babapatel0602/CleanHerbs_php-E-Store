@@ -1,0 +1,47 @@
+<?php
+// Every change to the cart comes here. Works with and without JavaScript.
+require __DIR__ . '/../includes/functions.php';
+
+$error = null;
+$said = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    check_csrf();
+    $size = (int) posted('size');
+    switch (posted('do')) {
+        case 'add':
+            $error = cart_add($size, (int) posted('quantity') ?: 1);
+            $said = 'Added to your cart.';
+            break;
+        case 'set':
+            $quantity = min(20, (int) posted('quantity'));
+            if (isset($_SESSION['cart'][$size])) {
+                if ($quantity < 1) unset($_SESSION['cart'][$size]);
+                else $_SESSION['cart'][$size] = $quantity; // cart() trims it to what is in stock
+            }
+            break;
+        case 'bundle':
+            $set = SETS[posted('set')] ?? null;
+            if (!$set) { $error = 'That set is not available.'; break; }
+            $marks = implode(',', array_fill(0, count($set['herbs']), '?'));
+            $ids = run("SELECT s.id FROM product_sizes s JOIN products p ON p.id = s.product_id WHERE s.grams = 100 AND p.slug IN ($marks)", $set['herbs'])->fetchAll(PDO::FETCH_COLUMN);
+            foreach ($ids as $id) $error = cart_add((int) $id, 1) ?? $error;
+            $said = $set['name'] . ' added to your cart.';
+            break;
+        case 'coupon':
+            $code = strtoupper(posted('code', 30));
+            unset($_SESSION['coupon']);
+            if ($code === '') break;
+            $row = run('SELECT * FROM coupons WHERE code = ? AND active = 1', [$code])->fetch();
+            if (!$row) $error = 'That code does not work.';
+            elseif (cart()['subtotal'] < $row['min_total']) $error = 'This code needs ' . money($row['min_total']) . ' or more in your cart.';
+            else { $_SESSION['coupon'] = $row['code']; $said = 'Code applied.'; }
+            break;
+    }
+}
+$cart = cart();
+if (wants_json()) {
+    $notes = take_flashes();
+    send_json(['error' => $error ?? ($notes[0]['text'] ?? null), 'said' => $said, 'count' => $cart['count'], 'total' => money($cart['total']), 'drawer' => part('cart-drawer', ['cart' => $cart])]);
+}
+if ($error) flash($error, 'bad');
+go('../cart.php');

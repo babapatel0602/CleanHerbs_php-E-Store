@@ -1,80 +1,74 @@
 <?php
-// Step 1: Include the header.
-// This starts the session and outputs the <head> and <header>
-require_once 'includes/header.php';
-
-// Step 2: Include the database connection.
-// This gives us access to the $pdo variable.
-require_once 'includes/db.php';
-
-// We'll put our main logic in a try/catch block
-// This is good practice for database operations.
-try {
-    // Step 3: Write our SQL query to get all products
-    $sql = "SELECT * FROM products WHERE stock > 0";
-    
-    // Step 4: Execute the query
-    // We use $pdo->query() because there are no user variables.
-    // It's a simple, safe query that doesn't need a prepared statement.
-    $stmt = $pdo->query($sql);
-    
-    // Step 5: Fetch all results into an array
-    // PDO::FETCH_ASSOC formats the array with column names as keys,
-    // which makes it easy to use in our HTML (e.g., $product['name']).
-    $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-} catch (PDOException $e) {
-    // If the database query fails, show a user-friendly error.
-    echo "<div class='alert alert-danger'>Error fetching products: " . $e->getMessage() . "</div>";
-    $products = []; // Set products to an empty array so the page doesn't break
-}
+require __DIR__ . '/includes/functions.php';
+$featured = products('p.featured = 1');
+$all = products();
+$by_slug = array_column($all, null, 'slug');
+$counts = array_count_values(array_column($all, 'need'));
+$first = $featured[0] ?? $all[0] ?? null;
+$title = 'Herbs in their true colours';
+$page = 'home';
+if ($first) $vars = colours($first);
+require __DIR__ . '/includes/header.php';
 ?>
+<?php if ($first): ?>
+<section class="hero" data-hero>
+  <div class="hero-text">
+    <h1>Herbs in their true colours</h1>
+    <p>Dried slowly, ground fine and packed as they are. The colour you see is the colour of the herb.</p>
+    <p class="hero-actions"><a class="button" href="shop.php">See all <?= count($all) ?> herbs</a><a class="link" href="finder.php">Help me choose</a></p>
+  </div>
+  <a class="hero-product" href="product.php?herb=<?= e($first['slug']) ?>" data-hero-link>
+    <img src="<?= e(product_image($first)) ?>" alt="Pouch of <?= e($first['name']) ?> powder" width="1024" height="1024" fetchpriority="high" data-hero-image>
+  </a>
+  <p class="hero-name" aria-live="polite"><span lang="hi" data-hero-hindi><?= e($first['hindi']) ?></span><span data-hero-name><?= e($first['name']) ?></span><span data-hero-price>From <?= money($first['from_price']) ?></span></p>
+  <div class="swatches" role="group" aria-label="Pick a herb">
+    <?php foreach ($featured as $i => $p): ?>
+    <button type="button" style="<?= e(colours($p)) ?>" aria-pressed="<?= $i === 0 ? 'true' : 'false' ?>"
+      data-name="<?= e($p['name']) ?>" data-hindi="<?= e($p['hindi']) ?>" data-price="From <?= money($p['from_price']) ?>" data-image="<?= e(product_image($p)) ?>" data-url="product.php?herb=<?= e($p['slug']) ?>"><span class="sr"><?= e($p['name']) ?></span></button>
+    <?php endforeach ?>
+  </div>
+</section>
+<?php endif ?>
 
-<section class="hero">
-    <h2>Welcome to Clean Herbs</h2>
-    <p>Discover the power of nature with our premium Ayurvedic powders.</p>
+<section class="card-head"><h2>The colour card</h2><p>Six herbs to start with.</p><a class="link" href="shop.php">See all herbs</a></section>
+<section class="colour-card" aria-label="Popular herbs">
+  <?php foreach ($featured as $p) require __DIR__ . '/includes/product-card.php' ?>
 </section>
 
-<section class="product-grid-container">
-    <h2>Our Products</h2>
-    
-    <div class="product-grid">
-        <?php
-        // Step 6: Check if our $products array has any items
-        if (count($products) > 0):
-            
-            // Step 7: Loop through each product in the $products array
-            // The 'foreach' loop assigns each item to the $product variable.
-            foreach ($products as $product):
-        ?>
-            <div class="product-item">
-                <img src="images/products/<?php echo htmlspecialchars($product['image']); ?>" alt="<?php echo htmlspecialchars($product['name']); ?>">
-                
-                <h2><?php echo htmlspecialchars($product['name']); ?></h2>
-                
-                <p class="price">₹<?php echo htmlspecialchars($product['price']); ?></p>
-                
-                <p><?php echo htmlspecialchars($product['description']); ?></p>
-                
-                <a href="add_to_cart.php?id=<?php echo $product['id']; ?>" class="btn">Add to Cart</a>
-            </div>
+<section class="needs" aria-label="Shop by need">
+  <?php foreach (NEEDS as $key => $label): $herbs = array_values(array_filter($all, fn($p) => $p['need'] === $key)); ?>
+  <a href="shop.php?need=<?= $key ?>">
+    <span class="needs-name"><?= $label ?></span>
+    <span class="needs-dots" aria-hidden="true"><?php foreach ($herbs as $p): ?><i style="background:<?= e($p['color_pigment']) ?>"></i><?php endforeach ?></span>
+    <span class="needs-list"><?= e(implode(', ', array_column($herbs, 'name'))) ?></span>
+  </a>
+  <?php endforeach ?>
+</section>
 
-        <?php
-            // End of the foreach loop
-            endforeach;
-        
-        else:
-            // This message shows if the database table is empty
-        ?>
-            <p>No products found. Please check back later!</p>
-        <?php
-        // End of the if statement
-        endif; 
-        ?>
-    </div> </section>
+<section class="story">
+  <img src="assets/img/story-drying.webp" alt="Herbs, petals and roots drying in the shade on cloth and bamboo trays" width="1600" height="900" loading="lazy">
+  <div><h2>Dried in the shade, not the sun</h2><p>Strong sunlight takes the colour and smell out of a leaf. Shade takes longer, but the green stays green.</p><a class="button light" href="about.php">How the powders are made</a></div>
+</section>
 
-<?php
-// Step 8: Include the footer
-// This closes the <body> and <html> tags opened in header.php
-require_once 'includes/footer.php';
-?>
+<section class="sets">
+  <h2>Use them together</h2>
+  <div class="sets-grid">
+  <?php foreach (SETS as $key => $set):
+      $herbs = array_values(array_filter(array_map(fn($slug) => $by_slug[$slug] ?? null, $set['herbs'])));
+      if (!$herbs) continue;
+      $price = array_sum(array_column($herbs, 'from_price')); ?>
+  <article class="set">
+    <div class="set-images"><?php foreach ($herbs as $p): ?><a href="product.php?herb=<?= e($p['slug']) ?>" style="<?= e(colours($p)) ?>"><img src="<?= e(product_image($p)) ?>" alt="<?= e($p['name']) ?>" width="1024" height="1024" loading="lazy"></a><?php endforeach ?></div>
+    <h3><?= e($set['name']) ?></h3>
+    <p><?= e($set['text']) ?></p>
+    <form method="post" action="api/cart.php" data-cart><?= csrf_field() ?><input type="hidden" name="do" value="bundle"><input type="hidden" name="set" value="<?= $key ?>"><button class="button outline">Add all <?= count($herbs) ?> for <?= money($price) ?></button></form>
+  </article>
+  <?php endforeach ?>
+  </div>
+</section>
+
+<section class="finder-call">
+  <img src="assets/img/powders.webp" alt="" width="1600" height="900" loading="lazy">
+  <div><h2>Not sure which herb?</h2><p>Answer three quick questions and get a short list.</p><a class="button" href="finder.php">Open the herb finder</a></div>
+</section>
+<?php require __DIR__ . '/includes/footer.php' ?>

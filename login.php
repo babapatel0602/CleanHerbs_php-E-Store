@@ -1,111 +1,32 @@
 <?php
-// Start the session at the very top
-session_start();
-
-// Include the database connection
-require_once 'includes/db.php';
-
-// Initialize variables
-$errors = [];
-$success_message = '';
-
-// Check if we have a success message from registration
-if (isset($_SESSION['success_message'])) {
-    $success_message = $_SESSION['success_message'];
-    // Unset the message so it only shows on the next page load
-    unset($_SESSION['success_message']);
-}
-
-// Check if the form was submitted
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    
-    $email = trim($_POST['email']);
-    $password = $_POST['password'];
-
-    // 2. Validate data
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) { $errors[] = 'Invalid email format.'; }
-    if (empty($password)) { $errors[] = 'Password is required.'; }
-
-    // 3. If no validation errors, try to find the user
-    if (empty($errors)) {
-        try {
-            // Find the user by their email using a prepared statement
-            $sql = "SELECT * FROM users WHERE email = ?";
-            $stmt = $pdo->prepare($sql);
-            $stmt->execute([$email]);
-            $user = $stmt->fetch(PDO::FETCH_ASSOC);
-
-            // 4. Verify the user and password
-            // Check if a user was found AND if the password matches
-            // password_verify() securely compares the plain-text password
-            // with the hash we stored in the database.
-            if ($user && password_verify($password, $user['password'])) {
-                
-                // Password is correct!
-                // 5. Store user data in the session.
-                // This is what keeps the user "logged in" across pages.
-                $_SESSION['user_id'] = $user['id'];
-                $_SESSION['username'] = $user['username'];
-                $_SESSION['is_admin'] = $user['is_admin'];
-
-                // 6. Redirect to the homepage
-                header('Location: index.php');
-                exit;
-
-            } else {
-                // Invalid email or password
-                $errors[] = 'Invalid email or password.';
-            }
-
-        } catch (PDOException $e) {
-            $errors[] = 'Database error: ' . $e->getMessage();
+require __DIR__ . '/includes/functions.php';
+if (user()) go('account.php');
+$error = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    check_csrf();
+    $email = posted('email', 190);
+    $password = secret('password');
+    if (login_blocked($email)) $error = 'Too many tries. Please wait 15 minutes.';
+    else {
+        $row = run('SELECT id, password FROM users WHERE email = ?', [$email])->fetch();
+        // Check a dummy password too, so the reply takes as long when the email is unknown.
+        $ok = password_verify($password, $row['password'] ?? '$2y$10$AbwR26R2S3hEslJSVcy4l.5/ER0gsh0JqbBGXHrQh1u08mBenjvXm');
+        if ($row && $ok) {
+            run('DELETE FROM login_attempts WHERE who = ?', [login_key($email)]);
+            sign_in((int) $row['id']);
+            $to = $_SESSION['after_login'] ?? 'account.php';
+            unset($_SESSION['after_login']);
+            go($to);
         }
+        run('INSERT INTO login_attempts (who) VALUES (?)', [login_key($email)]);
+        $error = 'That email and password do not match.';
     }
-} // End of POST request handling
-
+}
+$title = 'Log in';
+require __DIR__ . '/includes/header.php';
 ?>
-
-<?php
-// Include the header
-require_once 'includes/header.php';
-?>
-
-<div class="form-container">
-    <h2>Login</h2>
-
-    <?php if (!empty($success_message)): ?>
-        <div class="alert alert-success">
-            <p><?php echo htmlspecialchars($success_message); ?></p>
-        </div>
-    <?php endif; ?>
-
-    <?php if (!empty($errors)): ?>
-        <div class="alert alert-danger">
-            <?php
-            foreach ($errors as $error):
-                echo '<p>' . htmlspecialchars($error) . '</p>';
-            endforeach;
-            ?>
-        </div>
-    <?php endif; ?>
-
-    <form action="login.php" method="POST">
-        <div class="form-group">
-            <label for="email">Email</label>
-            <input type="email" id="email" name="email" class="form-control" required>
-        </div>
-        <div class="form-group">
-            <label for="password">Password</label>
-            <input type="password" id="password" name="password" class="form-control" required>
-        </div>
-        <div class="form-group">
-            <button type="submit" class="btn btn-primary">Login</button>
-        </div>
-    </form>
-    <p class="form-link">Don't have an account? <a href="register.php">Register here</a></p>
-</div>
-
-<?php
-// Include the footer
-require_once 'includes/footer.php';
-?>
+<section class="plain narrow"><h1>Log in</h1>
+  <form method="post" class="form"><?= csrf_field() ?><?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif ?>
+    <label>Email<input name="email" type="email" value="<?= e(posted('email')) ?>" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button class="button">Log in</button></form>
+  <p>New here? <a href="register.php">Create an account</a></p></section>
+<?php require __DIR__ . '/includes/footer.php' ?>
