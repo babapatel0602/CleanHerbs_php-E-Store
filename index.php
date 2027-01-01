@@ -67,6 +67,9 @@ require __DIR__ . '/includes/header.php';
   </div>
 </section>
 
+<section class="card-head"><h2>Make something with them</h2><a class="link" href="recipes.php">See all recipes</a></section>
+<section class="colour-card recipes"><?php $herbs = $by_slug; foreach (array_slice(require __DIR__ . '/includes/recipes.php', 0, 3) as $slug => $r) require __DIR__ . '/includes/recipe-card.php' ?></section>
+
 <section class="finder-call">
   <img src="assets/img/powders.webp" alt="" width="1600" height="900" loading="lazy">
   <div><h2>Not sure which herb?</h2><p>Answer three quick questions and get a short list.</p><a class="button" href="finder.php">Open the herb finder</a></div>

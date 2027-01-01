@@ -11,8 +11,9 @@ function nameOf(link) {
   const url = new URL(plain(link), 'http://x/'), q = url.searchParams, file = url.pathname.slice(1).replace('.php', '');
   if (file === 'shop') return ['shop', q.get('need'), q.get('sort') === 'popular' ? '' : q.get('sort')].filter(Boolean).join('-') + '.html' + url.hash;
   if (file === 'product') return `herb-${q.get('herb')}.html${url.hash}`;
+  if (file === 'recipe') return `recipe-${q.get('make')}.html`;
   if (file === 'finder') return ['finder', q.get('for'), q.get('how'), q.get('time')].filter(Boolean).join('-') + '.html';
-  return ['index', 'about'].includes(file) ? file + '.html' : 'full-version.html';
+  return ['index', 'about', 'recipes'].includes(file) ? file + '.html' : 'full-version.html';
 }
 
 rmSync(OUT, { recursive: true, force: true });
@@ -30,7 +31,9 @@ for (const slug of slugs) {
 const home = await page('index.php');
 for (const [set] of home.matchAll(/<article class="set">[\s\S]*?<\/article>/g)) shop.sets[set.match(/name="set" value="([\w-]+)/)[1]] = [...set.matchAll(/herb=([\w-]+)/g)].map((m) => m[1]);
 
-const pages = ['index.php', 'about.php', 'finder.php', ...slugs.map((s) => 'product.php?herb=' + s)];
+const recipes = [...new Set([...(await page('recipes.php')).matchAll(/recipe\.php\?make=([\w-]+)/g)].map((m) => m[1]))];
+for (const recipe of recipes) shop.sets[recipe] = [...(await page('recipe.php?make=' + recipe)).match(/About the herbs?:([\s\S]*?)<\/p>/)[1].matchAll(/herb=([\w-]+)/g)].map((m) => m[1]);
+const pages = ['index.php', 'about.php', 'finder.php', 'recipes.php', ...recipes.map((r) => 'recipe.php?make=' + r), ...slugs.map((s) => 'product.php?herb=' + s)];
 for (const need of ['', 'hair', 'skin', 'daily']) for (const sort of ['', 'low', 'high', 'name']) pages.push(`shop.php?need=${need}&sort=${sort}`);
 const finder = await page('finder.php'), answers = (name) => [...finder.matchAll(new RegExp(`name="${name}" value="(\\w+)"`, 'g'))].map((m) => m[1]);
 for (const a of answers('for')) for (const b of answers('how')) for (const c of answers('time')) pages.push(`finder.php?for=${a}&how=${b}&time=${c}`);

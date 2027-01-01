@@ -102,6 +102,7 @@ html.pour .top { view-transition-name: none; transition: none; }
 .card-head .link { margin-left: auto; }
 .colour-card { display: grid; grid-template-columns: repeat(3, 1fr); }
 .shop .colour-card, .colour-card.four { grid-template-columns: repeat(4, 1fr); }
+.colour-card.recipes, .shop .colour-card.recipes { grid-template-columns: repeat(3, 1fr); }
 .chip { position: relative; display: flex; flex-direction: column; background: var(--field); color: var(--ink); overflow: hidden; container-type: inline-size; }
 .chip-link { text-decoration: none; display: flex; flex-direction: column; flex: 1; }
 .chip-link::after { content: ''; position: absolute; inset: 0; }
@@ -119,6 +120,25 @@ html.pour .top { view-transition-name: none; transition: none; }
 .chip-price { font-weight: 700; }
 .round { position: relative; z-index: 2; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border: 1.5px solid var(--ink); border-radius: 50%; background: transparent; color: var(--ink); transition: background .25s, color .25s, transform .3s var(--ease); }
 .round:hover { background: var(--ink); color: #fff; transform: rotate(90deg); }
+
+/* Recipes */
+.recipe-card { position: relative; display: block; overflow: hidden; background: var(--field); color: var(--ink); text-decoration: none; }
+.recipe-card img { width: 100%; aspect-ratio: 1; object-fit: cover; transition: transform .9s var(--ease); mask-image: linear-gradient(#000 84%, transparent); }
+.recipe-card:hover img { transform: scale(1.045); }
+.recipe-card span { display: block; padding: 1rem 1.4rem 1.5rem; }
+.recipe-card b { display: block; font: 400 clamp(1.4rem, 2.3vw, 2.1rem)/1.1 var(--display); text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 2px; transition: text-decoration-color .3s; }
+.recipe-card:hover b { text-decoration-color: currentColor; }
+.recipe-card small { font-size: 1rem; }
+.recipe-card:focus-visible { outline-offset: -6px; }
+.pd h1.recipe-title { font-size: clamp(2.6rem, 4.6vw, 4.4rem); }
+.small { font-size: 1.6rem; margin: 0 0 .7rem; }
+.ingredients { list-style: none; margin-bottom: 2rem; }
+.ingredients label { display: flex; gap: .9rem; align-items: start; padding: .45rem 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.ingredients input { width: 1.25rem; height: 1.25rem; margin-top: .25rem; accent-color: var(--ink); flex: none; }
+.ingredients :checked + span { color: var(--soft); text-decoration: line-through; }
+.method { list-style: none; counter-reset: step; margin-bottom: 2rem; display: grid; gap: 1.1rem; }
+.method li { counter-increment: step; display: grid; grid-template-columns: 2.6rem 1fr; gap: .8rem; }
+.method li::before { content: counter(step); font: 400 1.9rem/1.1 var(--display); color: var(--pigment); filter: brightness(.82); }
 
 /* Shop by need */
 .needs { padding: clamp(3.5rem, 8vw, 6.5rem) var(--pad); }
@@ -153,6 +173,7 @@ html.pour .top { view-transition-name: none; transition: none; }
 .use img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .use::after { content: ''; position: absolute; inset: 0; background: linear-gradient(75deg, color-mix(in srgb, var(--ink), transparent 6%) 12%, color-mix(in srgb, var(--ink), transparent 35%) 42%, transparent 72%); }
 .use div { position: relative; z-index: 1; padding: clamp(2.5rem, 6vw, 5rem) var(--pad); max-width: 44rem; }
+.use .button { margin: 1.6rem .6rem 0 0; }
 .use p { margin-top: 1.1rem; font-size: clamp(1.2rem, 1.9vw, 1.5rem); line-height: 1.5; }
 @supports (animation-timeline: view()) { .use img { animation: drift linear both; animation-timeline: view(); } }
 
@@ -369,6 +390,10 @@ html:not(.js) .finder-herbs { display: none; }
   :root { --top: 3.9rem; }
   body { font-size: 1.0625rem; }
   .colour-card, .shop .colour-card, .colour-card.four { grid-template-columns: repeat(2, 1fr); }
+  .colour-card.recipes, .shop .colour-card.recipes { grid-template-columns: repeat(2, 1fr); }
+  .home .recipe-card:nth-child(3), .product .recipe-card:nth-child(3) { grid-column: 1 / -1; }
+  .home .recipe-card:nth-child(3) img, .product .recipe-card:nth-child(3) img { aspect-ratio: 16 / 10; }
+  .recipe-card span { padding: .8rem 1rem 1.2rem; }
   .colour-card.four .chip:nth-child(4) { display: flex; }
   .chip-text { padding-inline: 1rem; grid-template-columns: 1fr; }
   .chip-foot { padding: .4rem 1rem 1rem; }

@@ -43,6 +43,7 @@ $need_now = $here === 'shop' ? asked('need') : '';
     <a href="shop.php?need=<?= $key ?>"<?= $need_now === $key ? ' aria-current="page"' : '' ?>><?= $label ?></a>
     <?php endforeach ?>
     <a href="finder.php"<?= $here === 'finder' ? ' aria-current="page"' : '' ?>>Herb finder</a>
+    <a href="recipes.php"<?= in_array($here, ['recipes', 'recipe'], true) ? ' aria-current="page"' : '' ?>>Recipes</a>
     <a href="about.php"<?= $here === 'about' ? ' aria-current="page"' : '' ?>>About</a>
   </nav>
   <div class="top-tools">
@@ -59,6 +60,7 @@ $need_now = $here === 'shop' ? asked('need') : '';
     <a href="shop.php">All herbs</a>
     <?php foreach (NEEDS as $key => $label): ?><a href="shop.php?need=<?= $key ?>"><?= $label ?></a><?php endforeach ?>
     <a href="finder.php">Herb finder</a>
+    <a href="recipes.php">Recipes</a>
     <a href="wishlist.php">Wishlist</a>
     <a href="track.php">Track an order</a>
     <a href="about.php">About</a>

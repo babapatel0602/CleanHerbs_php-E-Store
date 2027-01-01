@@ -182,6 +182,20 @@ test('Google gets the right facts, and private pages stay out of search', async 
   for (const page of ['login.php', 'cart.php', 'product.php?herb=zzz']) assert.match((await stranger.open(page)).text, /content="noindex"/, page);
 });
 
+test('every recipe opens, uses real herbs and can fill the cart', async () => {
+  const list = [...new Set([...(await stranger.open('recipes.php')).text.matchAll(/recipe\.php\?make=([\w-]+)/g)].map((m) => m[1]))];
+  assert.equal(list.length, 6);
+  for (const recipe of list) {
+    const { code, text } = await stranger.open('recipe.php?make=' + recipe);
+    assert.equal(code, 200);
+    const herbs = text.match(/About the herbs?:([\s\S]*?)<\/p>/)[1].match(/product\.php/g).length;
+    assert.equal((await new Visitor().cart({ do: 'bundle', set: recipe })).count, herbs, recipe);
+    assert.equal((await stranger.open(`assets/img/recipes/${recipe}.webp`)).code, 200, recipe + ' picture');
+  }
+  assert.equal((await stranger.open('recipe.php?make=zzz')).code, 404);
+  assert.ok((await stranger.open('recipe.php?make[]=1')).code === 404);
+});
+
 let failed = 0;
 for (const [name, run] of tests) {
   try { await run(); console.log('PASS ', name); } catch (error) { failed++; console.log('FAIL ', name, '\n     ', String(error.message).split('\n').slice(0, 6).join('\n      ')); }

@@ -81,7 +81,8 @@ require __DIR__ . '/includes/header.php';
 
 <section class="use<?= ($close = 'assets/img/close/' . $p['slug'] . '.webp') && is_file(__DIR__ . '/' . $close) ? '' : ' bare' ?>">
   <?php if (is_file(__DIR__ . '/' . $close)): ?><img src="<?= e($close) ?>" alt="Close view of <?= e(mb_strtolower($p['name'])) ?> powder" width="1344" height="756" loading="lazy"><?php endif ?>
-  <div><h2>How to use it</h2><p><?= e($p['how_to_use']) ?></p></div>
+  <div><h2>How to use it</h2><p><?= e($p['how_to_use']) ?></p>
+  <?php foreach (require __DIR__ . '/includes/recipes.php' as $make => $recipe): if (!in_array($p['slug'], $recipe['herbs'], true)) continue; ?><a class="button light" href="recipe.php?make=<?= e($make) ?>"><?= e($recipe['name']) ?></a><?php endforeach ?></div>
 </section>
 
 <section class="reviews" id="reviews">

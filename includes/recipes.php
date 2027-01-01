@@ -1,0 +1,28 @@
+<?php
+// Recipes. The herbs are product slugs, so "Add the herbs to your cart" always uses live prices and stock.
+return [
+    'golden-milk' => ['name' => 'Golden milk', 'hindi' => 'हल्दी दूध', 'minutes' => 7, 'makes' => '1 mug', 'food' => true, 'herbs' => ['turmeric'],
+        'text' => 'Warm, gently spiced and easy to make before bed.',
+        'need' => ['1 cup milk', '½ teaspoon turmeric powder', '1 small piece of cinnamon', 'A pinch of black pepper', '1 teaspoon honey or jaggery'],
+        'steps' => ['Warm the milk, cinnamon and pepper in a small pan over a low flame.', 'Stir in the turmeric. Keep it just below a boil for five minutes.', 'Strain it into a mug and let it cool a little.', 'Stir in the honey or jaggery, and drink it warm.']],
+    'hibiscus-iced-tea' => ['name' => 'Hibiscus iced tea', 'hindi' => 'गुड़हल की ठंडी चाय', 'minutes' => 15, 'makes' => '2 glasses', 'food' => true, 'herbs' => ['hibiscus'],
+        'text' => 'Sour, bright and very pink. Made for hot afternoons.',
+        'need' => ['2 teaspoons hibiscus powder', '2 cups water', '2 teaspoons sugar', '1 lime', 'Ice and a few mint leaves'],
+        'steps' => ['Boil the water and take it off the flame.', 'Stir in the hibiscus and sugar. Cover it for eight minutes.', 'Strain it through a fine cloth and let it cool.', 'Pour it over ice. Add lime juice and mint.']],
+    'moringa-roti' => ['name' => 'Moringa roti', 'hindi' => 'सहजन की रोटी', 'minutes' => 30, 'makes' => '8 rotis', 'food' => true, 'herbs' => ['moringa'],
+        'text' => 'Your usual dough, turned a soft green.',
+        'need' => ['2 cups whole wheat flour', '1 tablespoon moringa powder', '½ teaspoon salt', '½ teaspoon ajwain', 'About ¾ cup warm water'],
+        'steps' => ['Mix the flour, moringa, salt and ajwain.', 'Add the water little by little. Knead to a soft dough and rest it for 15 minutes.', 'Make eight balls and roll each one thin.', 'Cook each roti on a hot tawa until both sides have light brown spots.']],
+    'rose-lassi' => ['name' => 'Rose lassi', 'hindi' => 'गुलाब लस्सी', 'minutes' => 5, 'makes' => '2 glasses', 'food' => true, 'herbs' => ['rose'],
+        'text' => 'Thick, cold and softly floral, with no syrup.',
+        'need' => ['1½ cups thick curd', '½ cup cold milk', '1 teaspoon rose petal powder', '4 teaspoons sugar', 'A pinch of cardamom'],
+        'steps' => ['Stir the rose into the milk and leave it for two minutes.', 'Add the curd, sugar and cardamom.', 'Blend until it is smooth and a little foamy.', 'Pour it into cold glasses and serve at once.']],
+    'tulsi-kadha' => ['name' => 'Tulsi ginger kadha', 'hindi' => 'तुलसी अदरक काढ़ा', 'minutes' => 12, 'makes' => '2 cups', 'food' => true, 'herbs' => ['tulsi'],
+        'text' => 'The rainy-day cup that most Indian homes know.',
+        'need' => ['2½ cups water', '1 teaspoon tulsi powder', '1 inch ginger, crushed', '3 black peppercorns', '2 teaspoons honey'],
+        'steps' => ['Boil the water with the ginger and peppercorns for six minutes.', 'Take it off the flame and stir in the tulsi.', 'Cover it for five minutes, then strain.', 'Stir in the honey once it has cooled a little.']],
+    'hibiscus-hair-mask' => ['name' => 'Hibiscus hair mask', 'hindi' => 'गुड़हल हेयर पैक', 'minutes' => 30, 'makes' => '1 use', 'food' => false, 'herbs' => ['hibiscus', 'amla'],
+        'text' => 'Two herbs and some curd, for wash day.',
+        'need' => ['2 tablespoons hibiscus powder', '1 tablespoon amla powder', '4 tablespoons plain curd', '1 teaspoon coconut oil', 'An old towel'],
+        'steps' => ['Mix everything to a smooth paste. Leave it for five minutes to thicken.', 'Try a little on your inner arm first. Stop if it itches.', 'Spread it on damp hair, from the roots to the ends.', 'Leave it for 20 minutes, then rinse it out with plenty of water.']],
+];

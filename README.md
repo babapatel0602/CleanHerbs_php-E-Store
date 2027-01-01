@@ -20,6 +20,7 @@ A full online shop for Ayurvedic powders, built with PHP and MySQL. Every page t
 - Pick a colour on the home page and the whole page changes to that herb
 - Filter, sort, and search in English or Hindi
 - Herb finder: three questions, then a short list
+- Six recipes that can add their herbs to the cart
 - Three pack sizes with their own price and stock
 - Side cart with discount codes, ready-made sets and a free delivery bar
 - Checkout with or without an account, cash on delivery
@@ -32,7 +33,7 @@ A full online shop for Ayurvedic powders, built with PHP and MySQL. Every page t
 - Approve reviews, create discount codes, read messages
 
 **For marketing**
-- Product facts for Google (price, stock, rating, breadcrumbs), clean titles and descriptions, and a sitemap at `sitemap.php`
+- Product and recipe facts for Google (price, stock, rating, breadcrumbs, steps), clean titles and descriptions, and a sitemap at `sitemap.php`
 - Share pictures for WhatsApp and social media
 - Google Analytics 4 sales events: `view_item`, `add_to_cart`, `begin_checkout` and `purchase`. Add your ID as `ga4_id` in `includes/config.local.php`. Without an ID, nothing is tracked. Ask visitors for consent where the law needs it
 
@@ -58,7 +59,7 @@ If your database has a password, copy `includes/config.local.example.php` to `in
 
 ## Test it
 
-With a freshly imported database, run `node tests/shop-test.mjs http://localhost/cleanherbs/`. The 20 tests use the shop like real visitors: ordering, cancelling, two people racing for the last pack, forged forms and fake pictures.
+With a freshly imported database, run `node tests/shop-test.mjs http://localhost/cleanherbs/`. The 21 tests use the shop like real visitors: ordering, cancelling, two people racing for the last pack, forged forms and fake pictures.
 
 ## How it is made
 

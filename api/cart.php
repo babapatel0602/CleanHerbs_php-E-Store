@@ -22,13 +22,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             break;
         case 'bundle':
-            $set = SETS[posted('set')] ?? null;
+            $set = SETS[posted('set')] ?? (require __DIR__ . '/../includes/recipes.php')[posted('set')] ?? null;
             if (!$set) { $error = 'That set is not available.'; break; }
             $marks = implode(',', array_fill(0, count($set['herbs']), '?'));
             $ids = run("SELECT s.id FROM product_sizes s JOIN products p ON p.id = s.product_id WHERE s.grams = 100 AND p.slug IN ($marks)", $set['herbs'])->fetchAll(PDO::FETCH_COLUMN);
             foreach ($ids as $id) $error = cart_add((int) $id, 1) ?? $error;
             $added = array_fill_keys($ids, 1);
-            $said = $set['name'] . ' added to your cart.';
+            $said = 'Added to your cart.';
             break;
         case 'coupon':
             $code = strtoupper(posted('code', 30));
