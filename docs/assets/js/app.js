@@ -121,7 +121,8 @@ if (hero) {
   const top = $('.top');
   addEventListener('scroll', () => top.classList.toggle('down', scrollY > hero.offsetHeight - 80), { passive: true });
   const swatches = $$('.swatches button', hero);
-  swatches.forEach((swatch) => { new Image().src = swatch.dataset.image; });
+  // The other pictures wait until the page is ready, so they never slow down the first one.
+  addEventListener('load', () => setTimeout(() => swatches.slice(1).forEach((swatch) => { new Image().src = swatch.dataset.image; }), 2500));
   const show = (swatch) => {
     for (const name of ['--field', '--pigment', '--ink']) document.body.style.setProperty(name, swatch.style.getPropertyValue(name));
     swatches.forEach((other) => other.setAttribute('aria-pressed', other === swatch));
@@ -268,4 +269,18 @@ if (finder) {
   finder.addEventListener('change', () => { sift(); setTimeout(() => { now < steps.length - 1 ? (show(now + 1), $('input', steps[now]).focus({ preventScroll: true })) : finder.submit(); }, calm ? 0 : now < steps.length - 1 ? 420 : 800); });
   back.onclick = () => { $$('input', steps[now]).concat($$('input', steps[now - 1])).forEach((input) => { input.checked = false; }); sift(); show(now - 1); };
   show(0);
+}
+
+/* ---------- The 3D mixing glass ---------- */
+// It loads only after you start to scroll, so it never slows down the page. If it cannot run, the steps turn into a normal short list.
+const mix = $('[data-mix]');
+if (mix) {
+  const plain = (problem) => { if (problem) console.warn(problem); mix.classList.add('plain'); };
+  if (!('WebGL2RenderingContext' in window) || navigator.connection?.saveData) plain();
+  else {
+    let asked = false;
+    const load = () => { if (!asked) { asked = true; import(new URL(mix.dataset.mix, document.baseURI)).then((scene) => scene.start(mix)).catch(plain); } };
+    addEventListener('scroll', load, { once: true, passive: true }); // early, so the glass is ready when you reach it
+    new IntersectionObserver(([entry]) => { if (entry.isIntersecting) load(); }, { rootMargin: '300px 0px' }).observe(mix);
+  }
 }

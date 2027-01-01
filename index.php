@@ -82,8 +82,17 @@ require __DIR__ . '/includes/header.php';
   </div>
 </section>
 
-<section class="card-head"><h2>Make something with them</h2><a class="link" href="recipes.php">See all recipes</a></section>
-<section class="colour-card recipes"><?php $herbs = $by_slug; foreach (array_slice(require __DIR__ . '/includes/recipes.php', 0, 3) as $slug => $r) require __DIR__ . '/includes/recipe-card.php' ?></section>
+<?php $drinks = array_filter(array_intersect_key(require __DIR__ . '/includes/recipes.php', array_flip(['golden-milk', 'hibiscus-iced-tea', 'rose-lassi', 'tulsi-kadha'])), fn($r) => isset($by_slug[$r['herbs'][0]])) ?>
+<?php if ($drinks): ?>
+<section class="mix menu" aria-labelledby="drinks" style="<?= e(colours($by_slug[reset($drinks)['herbs'][0]])) ?>" <?= mix_attributes('menu', array_map(fn($r) => mix_scene($r, $by_slug[$r['herbs'][0]]), array_values($drinks))) ?>>
+  <div class="mix-stage"></div>
+  <div class="mix-words">
+    <h2 id="drinks">One spoon, one glass</h2>
+    <ul class="mix-steps" role="list"><?php foreach ($drinks as $slug => $r): ?><li><div><span lang="hi"><?= e($r['hindi']) ?></span><h3><a href="recipe.php?make=<?= e($slug) ?>"><?= e($r['name']) ?></a></h3><p><?= e($r['text']) ?></p><small><?= (int) $r['minutes'] ?> minutes, <?= e($r['makes']) ?></small></div></li><?php endforeach ?></ul>
+    <p class="mix-end"><a class="button" href="recipes.php">See all recipes</a></p>
+  </div>
+</section>
+<?php endif ?>
 
 <section class="card-head"><h2>Good to read first</h2><a class="link" href="guides.php">See all guides</a></section>
 <section class="guide-list"><?php foreach (array_slice($words['guides'], 0, 2) as $slug => $g) require __DIR__ . '/includes/guide-card.php' ?></section>

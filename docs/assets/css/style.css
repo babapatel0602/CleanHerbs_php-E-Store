@@ -136,9 +136,36 @@ html.pour .top { view-transition-name: none; transition: none; }
 .ingredients label { display: flex; gap: .9rem; align-items: start; padding: .45rem 0; border-bottom: 1px solid var(--line); cursor: pointer; }
 .ingredients input { width: 1.25rem; height: 1.25rem; margin-top: .25rem; accent-color: var(--ink); flex: none; }
 .ingredients :checked + span { color: var(--soft); text-decoration: line-through; }
-.method { list-style: none; counter-reset: step; margin-bottom: 2rem; display: grid; gap: 1.1rem; }
-.method li { counter-increment: step; display: grid; grid-template-columns: 2.6rem 1fr; gap: .8rem; }
-.method li::before { content: counter(step); font: 400 1.9rem/1.1 var(--display); color: var(--pigment); filter: brightness(.82); }
+/* The 3D mixing glass. Without it the steps are a short, normal list. */
+.mix { background: var(--field); color: var(--ink); padding: clamp(3rem, 6vw, 5rem) var(--pad); transition: background-color .7s var(--ease), color .7s; }
+.mix h2 { font-size: clamp(2.2rem, 4.4vw, 4rem); margin-bottom: 1.6rem; }
+.mix-stage { display: none; }
+.mix-steps { list-style: none; margin: 0; padding: 0; counter-reset: step; display: grid; gap: 1.3rem; font-size: 1.3rem; line-height: 1.45; }
+.mix-steps li { counter-increment: step; display: grid; grid-template-columns: 3rem 1fr; gap: .8rem; max-width: 34rem; }
+.mix-steps li::before { content: counter(step); font: 400 2.2rem/1 var(--display); }
+.mix-steps p { margin: 0; }
+.menu .mix-steps li { grid-template-columns: 1fr; }
+.menu .mix-steps li::before { content: none; }
+.menu [lang=hi] { font: 400 1.6rem/1.2 var(--display); }
+.menu h3 { font-size: clamp(2.3rem, 5vw, 4.6rem); line-height: 1; margin: .2rem 0 .8rem; }
+.menu h3 a { color: inherit; text-decoration: none; }
+.menu h3 a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .12em; }
+.menu small { display: block; margin-top: .5rem; font-size: 1.05rem; }
+.mix-end { margin: 2rem 0 0; }
+.js .mix[data-mix]:not(.plain) {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); padding-block: 0;
+  .mix-stage { display: block; position: sticky; top: var(--top); align-self: start; height: calc(100svh - var(--top)); margin-left: calc(var(--pad) * -1); }
+  canvas { position: absolute; top: 0; left: 0; width: 126%; height: 100%; mask-image: linear-gradient(90deg, #000 86%, transparent); animation: mix-in .6s var(--ease); }
+  .mix-words { position: relative; padding: clamp(3rem, 9vh, 6rem) 0 12vh clamp(1rem, 3vw, 3rem); }
+  .mix-steps { display: block; font-size: clamp(1.5rem, 2.3vw, 2.1rem); line-height: 1.35; }
+  .mix-steps li { min-height: 84svh; align-content: center; transition: opacity .35s; }
+  .mix-steps li::before { font-size: clamp(3rem, 5vw, 4.6rem); line-height: .8; }
+  .mix-steps:has(.now) li:not(.now) { opacity: .3; }
+}
+@keyframes mix-in { from { opacity: 0; } }
+.after h2 { margin-bottom: 1.2rem; }
+.after { padding: clamp(3rem, 6vw, 5rem) var(--pad) 0; }
+.after .tips { max-width: 44rem; font-size: 1.2rem; }
 
 /* Longer reading */
 .crumbs { display: flex; flex-wrap: wrap; margin-bottom: 1.2rem; color: var(--soft); font-size: 1rem; }
@@ -472,6 +499,15 @@ html:not(.js) .finder-herbs { display: none; }
   .story { align-items: end; }
   .story::after { background: linear-gradient(transparent, rgb(20 26 14 / .9) 60%); }
   .pd { grid-template-columns: 1fr; background: none; }
+  .js .mix[data-mix]:not(.plain) {
+    display: block;
+    .mix-stage { z-index: 2; height: 50svh; margin-inline: calc(var(--pad) * -1); background: var(--field); transition: background-color .7s var(--ease); }
+    canvas { width: 100%; mask-image: none; }
+    .mix-words { padding: 1.5rem 0 6vh; }
+    .mix-steps { font-size: 1.45rem; }
+    .mix-steps li { min-height: 50svh; grid-template-columns: 2.6rem 1fr; }
+    &.menu .mix-steps li { grid-template-columns: 1fr; }
+  }
   .pd-image { position: static; height: auto; }
   .pd-image img { aspect-ratio: 1; }
   .pd-info { padding: 1.6rem var(--pad) 3rem; }

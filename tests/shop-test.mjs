@@ -187,6 +187,21 @@ test('Google gets the right facts, and private pages stay out of search', async 
   for (const page of ['login.php', 'cart.php', 'product.php?herb=zzz']) assert.match((await stranger.open(page)).text, /content="noindex"/, page);
 });
 
+test('the 3D mixing scene has everything it needs, and the steps are still normal text', async () => {
+  const read = (html) => { const at = html.match(/data-mix="([^"]+)" data-kind="(\w+)" data-scenes="([^"]+)"/); return { file: at[1], kind: at[2], scenes: JSON.parse(at[3].replaceAll('&quot;', '"')), steps: [...html.match(/class="mix-steps"[\s\S]*?<\/[ou]l>/)[0].matchAll(/<li>/g)].length }; };
+  const code = (await stranger.open('assets/js/mix.js')).text;
+  const pages = ['index.php', ...['golden-milk', 'hibiscus-iced-tea', 'moringa-roti', 'rose-lassi', 'tulsi-kadha', 'hibiscus-hair-mask'].map((r) => 'recipe.php?make=' + r)];
+  for (const page of pages) {
+    const mix = read((await stranger.open(page)).text);
+    assert.equal((await stranger.open(mix.file)).code, 200);
+    assert.ok(code.includes(`\n  ${mix.kind}: [[0, `), page + ' has no story');
+    assert.equal(mix.steps, 4, page);
+    assert.equal(mix.scenes.length, page === 'index.php' ? 4 : 1);
+    for (const scene of mix.scenes) for (const key of ['base', 'done', 'deep', 'powder', 'ink', 'field']) assert.match(scene[key], /^#[0-9a-f]{6}$/i, page + ' ' + key);
+  }
+  assert.ok(!/https?:\/\/|eval\(|new Function/.test(code), 'the scene must not load or run anything from outside');
+});
+
 test('every recipe opens, uses real herbs and can fill the cart', async () => {
   const list = [...new Set([...(await stranger.open('recipes.php')).text.matchAll(/recipe\.php\?make=([\w-]+)/g)].map((m) => m[1]))];
   assert.equal(list.length, 6);

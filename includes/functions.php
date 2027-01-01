@@ -281,6 +281,17 @@ function colours(array $p): string
     return "--field:{$p['color_field']};--pigment:{$p['color_pigment']};--ink:{$p['color_ink']}";
 }
 
+/** What the 3D mixing scene needs to know about one recipe: its own colours, plus those of its first herb. */
+function mix_scene(array $recipe, array $herb): array
+{
+    return $recipe['mix'] + ['powder' => $herb['color_pigment'], 'ink' => $herb['color_ink'], 'field' => $herb['color_field']];
+}
+
+function mix_attributes(string $kind, array $scenes): string
+{
+    return 'data-mix="assets/js/mix.js?v=' . filemtime(__DIR__ . '/../assets/js/mix.js') . '" data-kind="' . e($kind) . '" data-scenes="' . e(json_encode($scenes)) . '"';
+}
+
 function product_image(array $p): string
 {
     $file = $p['image'] ?? '';

@@ -12,6 +12,10 @@ A full online shop for Ayurvedic powders, built with PHP and MySQL. Every page t
 | **Admin overview** | **Order page** |
 | ![Admin overview](docs/shots/admin.webp) | ![Order page](docs/shots/order.webp) |
 
+**The 3D mixing glass.** As you scroll, the powder falls in, the spoon stirs, and the drink changes colour.
+
+![One glass with golden milk, hibiscus tea and tulsi kadha being mixed](docs/shots/mix.webp)
+
 > This is a demo. The shop, orders and payments are not real. The product pictures were made with Google Gemini.
 
 ## What it does
@@ -21,7 +25,7 @@ A full online shop for Ayurvedic powders, built with PHP and MySQL. Every page t
 - Filter, sort, and search in English or Hindi
 - Herb finder: three questions, then a short list
 - A full page for every herb: taste, uses, cautions and common questions
-- Six recipes that can add their herbs to the cart
+- Six recipes that can add their herbs to the cart, each with a 3D glass or bowl that mixes as you scroll
 - Four guides, such as how to choose between reetha, shikakai and amla
 - Three pack sizes with their own price and stock
 - Side cart with discount codes, ready-made sets and a free delivery bar
@@ -67,10 +71,10 @@ If your database has a password, copy `includes/config.local.example.php` to `in
 
 ## Test it
 
-With a freshly imported database, run `node tests/shop-test.mjs http://localhost/cleanherbs/`. The 27 tests use the shop like real visitors: ordering, cancelling, two people racing for the last pack, forged forms, fake pictures, broken links, and the title and description of every page. Use a fresh database each time, because the tests reach the hourly limits.
+With a freshly imported database, run `node tests/shop-test.mjs http://localhost/cleanherbs/`. The 28 tests use the shop like real visitors: ordering, cancelling, two people racing for the last pack, forged forms, fake pictures, broken links, and the title and description of every page. Use a fresh database each time, because the tests reach the hourly limits.
 
 ## How it is made
 
-Plain PHP 8.1 or newer with PDO, MySQL, and hand-written CSS and JavaScript. There is no framework and nothing to build. `tools/make-preview.mjs` makes the GitHub preview from the running shop.
+Plain PHP 8.1 or newer with PDO, MySQL, and hand-written CSS and JavaScript. There is no framework and nothing to build. The 3D glass is one small file, `assets/js/mix.js`, with no 3D library. It loads only after you start to scroll, pauses when it is off screen, and turns into a normal list of steps on devices that cannot show it. `tools/make-preview.mjs` makes the GitHub preview from the running shop.
 
 The first version was made in November 2025. It was rebuilt in January 2027 with AI coding tools.
