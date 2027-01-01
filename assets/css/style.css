@@ -90,6 +90,12 @@ button.text { border: 0; background: none; padding: .5rem; font-weight: 700; tex
 .home .swatches button { animation: drop .6s var(--ease) backwards; animation-delay: calc(.25s + sibling-index() * .06s); }
 @keyframes rise { from { opacity: 0; transform: translateY(1.6rem); } }
 @keyframes drop { from { transform: scale(0); } }
+/* The powder burst lies over the pouch and the space below it, but under the words */
+.home main { position: relative; }
+.burst { position: absolute; left: 0; width: 100%; z-index: 1; pointer-events: none; }
+.hero + .card-head { position: relative; z-index: 2; }
+.thump { animation: thump .62s cubic-bezier(.3, 0, .3, 1); transform-origin: 50% 85%; }
+@keyframes thump { 22% { transform: translateY(-2.4%) rotate(-.7deg); } 44% { transform: scale(1.012, .984); } 62% { transform: translateY(-.5%) scale(.998, 1.004); } }
 /* Choosing a swatch spreads its colour out from the swatch */
 html.pour::view-transition-old(root) { animation: none; z-index: 0; }
 html.pour::view-transition-new(root) { animation: pour .85s var(--ease); z-index: 1; }

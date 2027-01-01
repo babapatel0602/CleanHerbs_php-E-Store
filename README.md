@@ -4,7 +4,7 @@ A full online shop for Ayurvedic powders, built with PHP and MySQL. Every page t
 
 **[Open the live preview](https://babapatel0602.github.io/CleanHerbs_php-E-Store/)** to browse, search, use the herb finder and fill a cart. Checkout, accounts and the admin area need the full version below.
 
-![Home page with the moringa pouch on a green background](docs/shots/home.webp)
+![Home page with pink hibiscus powder bursting from behind a pouch](docs/shots/home.webp)
 
 | Shop | Product |
 |---|---|
@@ -21,7 +21,7 @@ A full online shop for Ayurvedic powders, built with PHP and MySQL. Every page t
 ## What it does
 
 **For shoppers**
-- Pick a colour on the home page and the whole page changes to that herb
+- The home page opens with a burst of herb powder. Pick another colour and it bursts again in that colour, move the mouse to leave a trail, or scroll to pour it down the page
 - Filter, sort, and search in English or Hindi
 - Herb finder: three questions, then a short list
 - A full page for every herb: taste, uses, cautions and common questions
@@ -71,10 +71,10 @@ If your database has a password, copy `includes/config.local.example.php` to `in
 
 ## Test it
 
-With a freshly imported database, run `node tests/shop-test.mjs http://localhost/cleanherbs/`. The 29 tests use the shop like real visitors: ordering, cancelling, two people racing for the last pack, forged forms, fake pictures, broken links, and the title and description of every page. Use a fresh database each time, because the tests reach the hourly limits.
+With a freshly imported database, run `node tests/shop-test.mjs http://localhost/cleanherbs/`. The 30 tests use the shop like real visitors: ordering, cancelling, two people racing for the last pack, forged forms, fake pictures, broken links, and the title and description of every page. Use a fresh database each time, because the tests reach the hourly limits.
 
 ## How it is made
 
-Plain PHP 8.1 or newer with PDO, MySQL, and hand-written CSS and JavaScript. There is no framework and nothing to build. The fonts, [Mukta](https://fonts.google.com/specimen/Mukta) and [Rozha One](https://fonts.google.com/specimen/Rozha+One), are stored in `assets/fonts` under the SIL Open Font License, so no page waits for another company. The 3D glass is one small file, `assets/js/mix.js`, with no 3D library. It loads only after you start to scroll, pauses when it is off screen, and turns into a normal list of steps on devices that cannot show it. `tools/make-preview.mjs` makes the GitHub preview from the running shop.
+Plain PHP 8.1 or newer with PDO, MySQL, and hand-written CSS and JavaScript. There is no framework and nothing to build. The fonts, [Mukta](https://fonts.google.com/specimen/Mukta) and [Rozha One](https://fonts.google.com/specimen/Rozha+One), are stored in `assets/fonts` under the SIL Open Font License, so no page waits for another company. The powder burst is `assets/js/burst.js` and the 3D glass is `assets/js/mix.js`. Both are small files with no 3D library. The burst waits for the first picture, and the glass waits until you scroll. Both pause when they are off screen. Devices that cannot show them get a still picture and a normal list of steps. `tools/make-preview.mjs` makes the GitHub preview from the running shop.
 
 The first version was made in November 2025. It was rebuilt in January 2027 with AI coding tools.

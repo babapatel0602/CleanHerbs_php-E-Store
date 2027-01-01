@@ -4,7 +4,9 @@ $featured = products('p.featured = 1');
 $all = products();
 $by_slug = array_column($all, null, 'slug');
 $counts = array_count_values(array_column($all, 'need'));
-$first = $featured[0] ?? $all[0] ?? null;
+$opening = $featured; // the page opens with hibiscus, because its pink powder makes the strongest first impression
+usort($opening, fn($a, $b) => ($b['slug'] === 'hibiscus') <=> ($a['slug'] === 'hibiscus'));
+$first = $opening[0] ?? $all[0] ?? null;
 $title = 'Herbs in their true colours';
 $seo_title = 'Ayurvedic Herb Powders for Hair, Skin and Food';
 $about = 'Single-herb Ayurvedic powders, from hibiscus and amla to moringa and turmeric. See the real colour of each herb, learn how to use it and compare prices.';
@@ -20,7 +22,7 @@ if ($first) $vars = colours($first);
 require __DIR__ . '/includes/header.php';
 ?>
 <?php if ($first): ?>
-<section class="hero" data-hero>
+<section class="hero" data-hero data-burst="assets/js/burst.js?v=<?= filemtime(__DIR__ . '/assets/js/burst.js') ?>">
   <div class="hero-text">
     <h1>Herbs in their true colours</h1>
     <p>Dried slowly, ground fine and packed as they are. The colour you see is the colour of the herb.</p>
@@ -31,7 +33,7 @@ require __DIR__ . '/includes/header.php';
   </a>
   <p class="hero-name" aria-live="polite"><span lang="hi" data-hero-hindi><?= e($first['hindi']) ?></span><span data-hero-name><?= e($first['name']) ?></span><span data-hero-price>From <?= money($first['from_price']) ?></span></p>
   <div class="swatches" role="group" aria-label="Pick a herb">
-    <?php foreach ($featured as $i => $p): ?>
+    <?php foreach ($opening as $i => $p): ?>
     <button type="button" style="<?= e(colours($p)) ?>" aria-pressed="<?= $i === 0 ? 'true' : 'false' ?>"
       data-name="<?= e($p['name']) ?>" data-hindi="<?= e($p['hindi']) ?>" data-price="From <?= money($p['from_price']) ?>" data-image="<?= e(product_image($p)) ?>" data-set="<?= e(picture_set(product_image($p))) ?>" data-url="product.php?herb=<?= e($p['slug']) ?>"><span class="sr"><?= e($p['name']) ?></span></button>
     <?php endforeach ?>

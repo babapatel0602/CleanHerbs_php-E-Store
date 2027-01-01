@@ -123,6 +123,7 @@ if (hero) {
   const swatches = $$('.swatches button', hero);
   // The other pictures wait until the page is ready, so they never slow down the first one.
   addEventListener('load', () => setTimeout(() => swatches.slice(1).forEach((swatch) => Object.assign(new Image(), { sizes: $('[data-hero-image]').sizes, srcset: swatch.dataset.set })), 2500));
+  let burst; // the powder, once it has loaded
   const show = (swatch) => {
     for (const name of ['--field', '--pigment', '--ink']) document.body.style.setProperty(name, swatch.style.getPropertyValue(name));
     swatches.forEach((other) => other.setAttribute('aria-pressed', other === swatch));
@@ -134,6 +135,7 @@ if (hero) {
     $('[data-hero-hindi]').textContent = swatch.dataset.hindi;
     $('[data-hero-name]').textContent = swatch.dataset.name;
     $('[data-hero-price]').textContent = swatch.dataset.price;
+    burst?.(.05);
     return image.decode?.().catch(() => {});
   };
   swatches.forEach((swatch) => swatch.addEventListener('click', () => {
@@ -147,6 +149,12 @@ if (hero) {
     root.classList.add('pour');
     document.startViewTransition(() => show(swatch)).finished.catch(() => {}).finally(() => root.classList.remove('pour'));
   }));
+  // The pouch picture comes first. Only then does the powder load.
+  if (!calm && 'WebGL2RenderingContext' in window && !navigator.connection?.saveData) {
+    // It also waits until the heading has settled, because the browser is busy painting the page before that.
+    const quiet = () => new Promise((run) => setTimeout(() => window.requestIdleCallback ? requestIdleCallback(run, { timeout: 1500 }) : run(), 850));
+    $('[data-hero-image]').decode().then(quiet).then(() => import(new URL(hero.dataset.burst, document.baseURI))).then((powder) => powder.start(hero, $('.colour-card'))).then((pop) => { burst = pop; }).catch((problem) => console.warn(problem));
+  }
 }
 
 /* ---------- The product picture grows from its tile into the product page ---------- */

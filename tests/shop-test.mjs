@@ -198,6 +198,16 @@ test('the fonts are stored here, and no page asks another company for anything',
   }
 });
 
+test('the home page opens with a powder burst that knows every pouch photo', async () => {
+  const home = (await stranger.open('index.php')).text, file = home.match(/data-burst="([^"]+)"/)[1], code = (await stranger.open(file)).text;
+  const shown = [...home.matchAll(/data-image="assets\/img\/products\/([\w-]+)\.webp"/g)].map((m) => m[1]);
+  assert.equal(shown.length, 6);
+  assert.equal(shown[0], 'hibiscus');
+  assert.match(home, /<body class="home" style="--field:#[0-9A-F]{6};--pigment:#[0-9A-F]{6}/i); // the powder reads its colour from here
+  for (const slug of shown) assert.ok(code.includes(`\n  ${slug}: { bag:`), slug + ' has no measurements');
+  assert.ok(!/https?:\/\/|eval\(|new Function/.test(code));
+});
+
 test('the 3D mixing scene has everything it needs, and the steps are still normal text', async () => {
   const read = (html) => { const at = html.match(/data-mix="([^"]+)" data-kind="(\w+)" data-scenes="([^"]+)"/); return { file: at[1], kind: at[2], scenes: JSON.parse(at[3].replaceAll('&quot;', '"')), steps: [...html.match(/class="mix-steps"[\s\S]*?<\/[ou]l>/)[0].matchAll(/<li>/g)].length }; };
   const code = (await stranger.open('assets/js/mix.js')).text;
