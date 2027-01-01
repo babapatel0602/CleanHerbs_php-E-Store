@@ -2,7 +2,7 @@
 // It shows the same pages as admin/*.php and does the same things, with made-up data kept in the visitor's own browser.
 // tools/make-admin-demo.mjs compares every page and every action with the real admin area, and stops if they differ.
 
-const STATUSES = ['Placed', 'Packed', 'Shipped', 'Delivered', 'Cancelled'];
+export const STATUSES = ['Placed', 'Packed', 'Shipped', 'Delivered', 'Cancelled'];
 const NEEDS = { hair: 'Hair', skin: 'Skin', daily: 'Daily wellness' };
 const MENU = { index: 'Overview', orders: 'Orders', products: 'Products', reviews: 'Reviews', coupons: 'Discount codes', messages: 'Messages' };
 const SIZES = [100, 250, 500], DAY = 864e5;
@@ -10,11 +10,11 @@ const LIMITS = { name: 120, hindi: 120, latin: 160, part: 80, short_text: 200, d
 const EMPTY = { name: '', hindi: '', latin: '', part: '', need: 'daily', short_text: '', description: '', how_to_use: '', care: '', seo_title: '', seo_text: '', taste: '', looks: '', story: '', uses: '', faq: '', image: '', color_field: '#D3DAB4', color_pigment: '#5F8F1F', color_ink: '#23380B', featured: 0, active: 1, sizes: {} };
 
 /* ---------- Small helpers, the same as in includes/functions.php ---------- */
-const e = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[c]);
+export const e = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[c]);
 const lines = (text) => e(text).replace(/\r?\n/g, '<br />\n');
-const money = (amount) => { const n = Math.round(amount * 100) / 100, [whole, paise] = Math.abs(n).toFixed(2).split('.'); return (n < 0 ? '-' : '') + '₹' + (whole.length > 3 ? whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + whole.slice(-3) : whole) + (paise === '00' ? '' : '.' + paise); };
+export const money = (amount) => { const n = Math.round(amount * 100) / 100, [whole, paise] = Math.abs(n).toFixed(2).split('.'); return (n < 0 ? '-' : '') + '₹' + (whole.length > 3 ? whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + whole.slice(-3) : whole) + (paise === '00' ? '' : '.' + paise); };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const date = (form, at) => { const d = new Date(at), h = d.getHours(); return form.replace(/[jMFYgia]/g, (c) => ({ j: d.getDate(), M: MONTHS[d.getMonth()].slice(0, 3), F: MONTHS[d.getMonth()], Y: d.getFullYear(), g: h % 12 || 12, i: String(d.getMinutes()).padStart(2, '0'), a: h < 12 ? 'am' : 'pm' })[c]); };
+export const date = (form, at) => { const d = new Date(at), h = d.getHours(); return form.replace(/[jMFYgia]/g, (c) => ({ j: d.getDate(), M: MONTHS[d.getMonth()].slice(0, 3), F: MONTHS[d.getMonth()], Y: d.getFullYear(), g: h % 12 || 12, i: String(d.getMinutes()).padStart(2, '0'), a: h < 12 ? 'am' : 'pm' })[c]); };
 const midnight = (at, back) => { const d = new Date(at); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - back); return d.getTime(); };
 const tag = (status) => `<span class="tag ${status.toLowerCase()}">${status}</span>`;
 const sum = (list, value) => list.reduce((total, item) => total + value(item), 0);
@@ -121,7 +121,7 @@ export function render(page, query, state, now, draft) {
 }
 
 /* ---------- The actions. Each one changes the data and says which page comes next ---------- */
-const moveStock = (state, order, way) => { for (const item of order.items) { const size = state.products.find((p) => p.id === item.product)?.sizes[item.grams]; if (size) size.stock += way * item.quantity; } };
+export const moveStock = (state, order, way) => { for (const item of order.items) { const size = state.products.find((p) => p.id === item.product)?.sizes[item.grams]; if (size) size.stock += way * item.quantity; } };
 
 export function act(page, query, form, state) {
   const say = (text, kind = 'ok') => state.flash.push({ text, kind }), get = (key, max = 255) => String(form.get(key) ?? '').trim().slice(0, max);
@@ -195,18 +195,34 @@ export function fresh(data, now) {
 }
 
 /* ---------- In the browser ---------- */
-const TASKS = { pack: 'Press “Send a test order” at the top. Open it and mark it as Packed.', review: 'Open <a href="reviews.html">Reviews</a> and show one that is waiting.', price: 'Open <a href="products.html">Products</a> and change a price.', code: 'Make a new <a href="coupons.html">discount code</a>.' };
+const TASKS = { pack: 'Press “Send a test order”, or <a href="../shop.html">buy something in the shop</a>. Open the order and mark it as Packed.', review: 'Open <a href="reviews.html">Reviews</a> and show one that is waiting.', price: 'Open <a href="products.html">Products</a> and change a price. The shop changes too.', code: 'Make a new <a href="coupons.html">discount code</a>, then use it in the shop.' };
 
 /** Loads the made-up data. A weak connection gets three more tries. */
 async function loadData(tries = 3) {
   try { return (await import('./data.js' + (tries < 3 ? '?again=' + tries : ''))).default; } catch (problem) { if (!tries) throw problem; await new Promise((run) => setTimeout(run, 900)); return loadData(tries - 1); }
 }
 
+/** The data that the admin demo and the test checkout share. It lives only in this browser. */
+export async function openStore() {
+  const data = await loadData(), KEY = 'cleanherbs-admin';
+  const store = {
+    people: data.people,
+    load() {
+      try { store.state = JSON.parse(localStorage.getItem(KEY)) ?? store.state; } catch {}
+      if (!store.state?.orders || Date.now() - store.state.started > DAY || store.state.version !== data.version) store.reset(); // a new day starts with new data
+    },
+    save() { try { localStorage.setItem(KEY, JSON.stringify(store.state)); } catch {} },
+    reset() { store.state = fresh(data, Date.now()); store.save(); },
+    watch(run) { addEventListener('storage', (event) => { if (event.key === KEY && event.newValue) { const before = store.state; store.load(); run(before); } }); }, // changes made in another tab
+  };
+  store.load(); store.save();
+  return store;
+}
+
 async function begin() {
-  const data = await loadData(), KEY = 'cleanherbs-admin', main = document.querySelector('main'), nav = document.querySelector('aside nav');
-  let state; try { state = JSON.parse(localStorage.getItem(KEY)); } catch {}
-  if (!state?.orders || Date.now() - state.started > DAY || state.version !== data.version) state = fresh(data, Date.now()); // a new day starts with new data
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+  const store = await openStore(), main = document.querySelector('main'), nav = document.querySelector('aside nav');
+  let { state } = store;
+  const { save } = store;
   const page = () => location.pathname.split('/').pop().replace('.html', '') || 'index', query = () => new URLSearchParams(location.search);
 
   function guide() {
@@ -225,10 +241,10 @@ async function begin() {
   document.addEventListener('click', (event) => {
     const button = event.target.closest('button'), a = event.target.closest('a[href]');
     if (button?.matches('[data-new]')) {
-      const order = makeOrder(state, data.people[Math.floor(Math.random() * data.people.length)], Math.random, Date.now()); moveStock(state, order, -1);
+      const order = makeOrder(state, store.people[Math.floor(Math.random() * store.people.length)], Math.random, Date.now()); moveStock(state, order, -1);
       state.flash.push({ text: `New order ${order.number} from ${order.name}, ${money(order.total)}.`, kind: 'ok' }); go('orders.html', order.number);
     }
-    if (button?.matches('[data-reset]')) { state = fresh(data, Date.now()); state.flash.push({ text: 'Everything is back to how it started.', kind: 'ok' }); go('index.html'); }
+    if (button?.matches('[data-reset]')) { store.reset(); ({ state } = store); state.flash.push({ text: 'Everything is back to how it started.', kind: 'ok' }); go('index.html'); }
     if (button?.matches('[data-close]')) { state.closed = true; show(); }
     if (button?.matches('[data-leave]')) location.href = '../index.html';
     if (!a || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -252,6 +268,13 @@ async function begin() {
     if (draft) { show(draft); scrollTo(0, 0); } else go(to);
   });
   addEventListener('popstate', () => show());
+  store.watch((before) => { // a customer did something in another tab
+    ({ state } = store);
+    const news = state.orders.filter((o) => !before.orders.some((x) => x.id === o.id)), gone = state.orders.filter((o) => o.status === 'Cancelled' && before.orders.some((x) => x.id === o.id && x.status !== 'Cancelled'));
+    for (const o of news) state.flash.push({ text: `New order ${o.number} from ${o.name}, ${money(o.total)}.`, kind: 'ok' });
+    for (const o of gone) state.flash.push({ text: `${o.name} cancelled order ${o.number}.`, kind: 'bad' });
+    if (page() === 'product') nav.innerHTML = menu(state, page()); else show(null, news[0]?.number); // never wipes a form that is being filled in
+  });
   show();
 }
-if (typeof document !== 'undefined') begin();
+if (typeof document !== 'undefined' && document.querySelector('.demo-bar')) begin(); // the shop pages use this file too, without the admin screens

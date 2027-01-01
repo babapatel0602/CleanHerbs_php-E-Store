@@ -1,8 +1,12 @@
 // Copies the running shop into docs/ as plain pages, so GitHub can show it.
-// Run with a fresh database: node tools/make-preview.mjs http://localhost/cleanherbs/
+// It also makes the test checkout and the admin demo, see make-admin-demo.mjs. Run it with a fresh database:
+//   node tools/make-preview.mjs http://localhost/cleanherbs/ "C:/xampp/mysql/bin/mysql.exe -uroot"
+// Then import database/cleanherbs.sql again, because this fills it with made-up orders.
 import { mkdirSync, writeFileSync, cpSync, rmSync, existsSync, readFileSync } from 'node:fs';
+import { VERSION, coupons, makeDemo, prepare } from './make-admin-demo.mjs';
 
-const BASE = process.argv[2] ?? 'http://localhost/cleanherbs/';
+const [BASE, DATABASE] = process.argv.slice(2);
+prepare(BASE, DATABASE); // the shop and the admin demo start with the same stock
 const OUT = 'docs/';
 const page = async (path) => { const r = await fetch(new URL(path, BASE)); if (!r.ok) throw new Error(path + ' ' + r.status); return r.text(); };
 const plain = (text) => text.replaceAll('&amp;', '&');
@@ -14,19 +18,19 @@ function nameOf(link) {
   if (file === 'recipe') return `recipe-${q.get('make')}.html`;
   if (file === 'guide') return `guide-${q.get('read')}.html`;
   if (file === 'finder') return ['finder', q.get('for'), q.get('how'), q.get('time')].filter(Boolean).join('-') + '.html';
-  return ['index', 'about', 'recipes', 'guides', 'questions', 'delivery', 'privacy', 'terms'].includes(file) ? file + '.html' : 'full-version.html';
+  return ['index', 'about', 'track', 'recipes', 'guides', 'questions', 'delivery', 'privacy', 'terms'].includes(file) ? file + '.html' : 'full-version.html';
 }
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT);
 const first = await page('shop.php');
 const slugs = [...first.matchAll(/data-slug="([\w-]+)"/g)].map((m) => m[1]);
-const shop = { herbs: {}, sizes: {}, sets: {} };
+const shop = { version: VERSION, coupons, herbs: {}, sizes: {}, sets: {} };
 for (const slug of slugs) {
   const html = await page('product.php?herb=' + slug);
   const sizes = [...html.matchAll(/name="size" value="(\d+)" data-price="₹([\d,.]+)" data-stock="(\d+)"[\s\S]*?<b>([^<]+)<\/b>/g)];
   for (const [, id, price, stock, grams] of sizes) shop.sizes[id] = { herb: slug, price: Number(price.replaceAll(',', '')), stock: Number(stock), grams };
-  shop.herbs[slug] = { name: html.match(/<h1>([^<]+)/)[1], hindi: html.match(/pd-hindi" lang="hi">([^<]+)/)[1], text: html.match(/pd-text">([^<]+)/)[1], price: '₹' + sizes[0][2], first: sizes[0][1],
+  shop.herbs[slug] = { name: html.match(/<h1>([^<]+)/)[1], hindi: html.match(/pd-hindi" lang="hi">([^<]+)/)[1], text: html.match(/pd-text">([^<]+)/)[1], short: plain(first.match(new RegExp(`data-slug="${slug}"[\\s\\S]*?chip-short">([^<]*)`))[1]).replaceAll('&#039;', "'"), price: '₹' + sizes[0][2], first: sizes[0][1],
     image: html.match(/pd-image"><img src="([^"]+)/)[1], colours: html.match(/<body class="product" style="([^"]+)/)[1] };
 }
 const home = await page('index.php');
@@ -65,11 +69,15 @@ const captions = { checkout: 'Checkout, with cash on delivery', order: 'Order pa
 const shell = convert(await page('about.php'));
 writeFileSync(OUT + 'full-version.html', shell.replace(' aria-current="page"', '').replace(/<title>[^<]*/, '<title>The full version | Clean Herbs').replace(/<main id="main">[\s\S]*?<\/main>/, `<main id="main"><section class="plain"><h1>This part needs the full version</h1>
 <p>You are looking at a preview on GitHub. It has no server, so it cannot take real orders or log you in. The full shop runs on PHP and MySQL.</p>
-<p>You can still try the owner’s side. The admin demo has made-up orders, and every button works.</p>
+<p>You can still place a test order. Put a herb in your cart and press Checkout. Then open the admin demo and see the order arrive.</p>
 <p style="margin:1.5rem 0 3rem;display:flex;flex-wrap:wrap;gap:.8rem"><a class="button" href="admin/index.html">Try the admin demo</a><a class="button outline" href="https://github.com/babapatel0602/CleanHerbs_php-E-Store">See the code</a></p>
 ${shots.map((name) => `<figure style="margin:0 0 3rem"><img src="shots/${name}.webp" alt="${captions[name]}" width="1440" height="900" loading="lazy" style="border:1px solid var(--line)"><figcaption style="margin-top:.6rem">${captions[name]}</figcaption></figure>`).join('\n')}</section></main>`));
 cpSync('assets', OUT + 'assets', { recursive: true, filter: (path) => !/admin\.css|\.htaccess/.test(path) });
 if (shots.length) cpSync('tools/shots', OUT + 'shots', { recursive: true });
 writeFileSync(OUT + 'preview.js', readFileSync('tools/preview.js'));
 writeFileSync(OUT + '.nojekyll', '');
-console.log(pages.length + 1, 'pages written to docs/');
+for (const name of ['checkout', 'order', 'track']) writeFileSync(`${OUT}${name}.html`, convert(await page('track.php')).replace(/<link rel="canonical"[^>]*>\n?/, '').replace(/<title>[^<]*/, `<title>${{ checkout: 'Checkout', order: 'Your order', track: 'Track an order' }[name]} | Clean Herbs`)
+  .replace(/<main id="main">[\s\S]*?<\/main>/, '<main id="main"><section class="plain slow"><p>This page is loading. If nothing happens in a few seconds, please refresh it.</p></section></main>')
+  .replace('</head>', '<link rel="modulepreload" href="demo-shop.js"><link rel="modulepreload" href="admin/demo.js"><link rel="modulepreload" href="admin/data.js"><link rel="stylesheet" href="demo-shop.css"><script type="module" src="demo-shop.js"></script>\n</head>'));
+console.log(pages.length + 4, 'pages written to docs/');
+await makeDemo(shop);

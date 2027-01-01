@@ -2,11 +2,13 @@
 
 A full online shop for Ayurvedic powders, built with PHP and MySQL. Every page takes its colour from the herb it shows.
 
-**[Open the live preview](https://babapatel0602.github.io/CleanHerbs_php-E-Store/)** to browse, search, use the herb finder and fill a cart.
+**[Open the live preview](https://babapatel0602.github.io/CleanHerbs_php-E-Store/)** to browse, search, use the herb finder and place a test order.
 
-**[Try the admin demo](https://babapatel0602.github.io/CleanHerbs_php-E-Store/admin/)** to run the shop for five minutes. Send yourself a test order, pack it, change a price, approve a review and make a discount code. Every name and order is made up, and your changes stay in your own browser.
+**[Try the admin demo](https://babapatel0602.github.io/CleanHerbs_php-E-Store/admin/)** to run the shop for five minutes. Pack an order, change a price, approve a review and make a discount code.
 
-Real checkout and accounts need the full version below.
+**Best with two tabs:** buy something in the shop, and watch the order arrive in the admin demo. Mark it as shipped there, and the customer's page changes by itself. Every name is made up, no money is taken, and everything stays in your own browser.
+
+Real orders and accounts need the full version below.
 
 ![Home page with pink hibiscus powder bursting from behind a pouch](docs/shots/home.webp)
 
@@ -79,6 +81,6 @@ With a freshly imported database, run `node tests/shop-test.mjs http://localhost
 
 ## How it is made
 
-Plain PHP 8.1 or newer with PDO, MySQL, and hand-written CSS and JavaScript. There is no framework and nothing to build. The fonts, [Mukta](https://fonts.google.com/specimen/Mukta) and [Rozha One](https://fonts.google.com/specimen/Rozha+One), are stored in `assets/fonts` under the SIL Open Font License, so no page waits for another company. The powder burst is `assets/js/burst.js` and the 3D glass is `assets/js/mix.js`. Both are small files with no 3D library. The burst waits for the first picture, and the glass waits until you scroll. Both pause when they are off screen. Devices that cannot show them get a still picture and a normal list of steps. `tools/make-preview.mjs` makes the GitHub preview from the running shop. `tools/make-admin-demo.mjs` adds the admin demo. It compares 152 demo pages and actions with the real admin area, and stops if one of them differs.
+Plain PHP 8.1 or newer with PDO, MySQL, and hand-written CSS and JavaScript. There is no framework and nothing to build. The fonts, [Mukta](https://fonts.google.com/specimen/Mukta) and [Rozha One](https://fonts.google.com/specimen/Rozha+One), are stored in `assets/fonts` under the SIL Open Font License, so no page waits for another company. The powder burst is `assets/js/burst.js` and the 3D glass is `assets/js/mix.js`. Both are small files with no 3D library. The burst waits for the first picture, and the glass waits until you scroll. Both pause when they are off screen. Devices that cannot show them get a still picture and a normal list of steps. `tools/make-preview.mjs` makes the GitHub preview from the running shop, with the test checkout and the admin demo. It compares 185 demo pages and actions with the real shop, and stops if one of them differs.
 
 The first version was made in November 2025. It was rebuilt in January 2027 with AI coding tools.

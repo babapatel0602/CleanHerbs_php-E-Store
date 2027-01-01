@@ -1,0 +1,8 @@
+/* Only for the test checkout on GitHub. Everything else comes from the real style.css */
+.demo-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1.5rem; padding: .7rem var(--pad); background: #f3c744; color: #241c05; }
+.demo-strip p { margin: 0; max-width: none; flex: 1 1 18rem; }
+.demo-strip :is(a, button) { padding: .4rem 1.2rem; border: 1.5px solid #241c05; border-radius: 99px; background: #241c05; color: #fff; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+.demo-strip :is(a, button):hover { background: #fff; color: #241c05; }
+.slow { animation: slow 1.5s step-end; } /* seen only when a file is late */
+@keyframes slow { from { visibility: hidden; } }
+@media print { .demo-strip { display: none; } }
