@@ -46,7 +46,7 @@ thead th { color: var(--soft); font-weight: 500; }
 .thumb img, .preview { width: 100%; height: 100%; object-fit: cover; display: block; }
 .preview { width: 9rem; height: 9rem; margin-top: .8rem; }
 .tag { padding: .1rem .7rem; border-radius: 99px; font: 500 1rem/1.5 Mukta, sans-serif; background: #e3e6db; white-space: nowrap; }
-.tag.placed { background: #ffe7a8; } .tag.packed { background: #d9e6f7; } .tag.shipped { background: #cfe0ff; } .tag.delivered { background: #d3e8bd; } .tag.cancelled { background: #f6d2cf; }
+.tag.placed { background: #ffe7a8; } .tag.packed { background: #d9e6f7; } .tag.shipped { background: #cfe0ff; } .tag.delivered { background: #d3e8bd; } .tag.cancelled, .tag.refused { background: #f6d2cf; } .tag.asked { background: #ffe7a8; } .tag.approved { background: #cfe0ff; } .tag.refunded { background: #d3e8bd; }
 .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
 .tabs { display: flex; flex-wrap: wrap; gap: .4rem; }
 .tabs a { padding: .3rem 1rem; border: 1px solid var(--line); border-radius: 99px; text-decoration: none; }
@@ -67,6 +67,8 @@ legend { font-weight: 500; margin-bottom: .4rem; padding: 0; }
 .inline { display: flex; gap: .6rem; align-items: center; }
 .item { display: flex; justify-content: space-between; align-items: start; gap: 1.5rem; padding-bottom: 1.2rem; border-bottom: 1px solid var(--line); }
 .item.done { opacity: .6; }
+.answer { display: grid; gap: .8rem; flex: 0 1 24rem; }
+.answer label { font-weight: 500; }
 .note { padding: .8rem 1.2rem; background: #e3efd4; }
 .note.bad { background: #f9dedb; color: var(--bad); }
 .pages { display: flex; gap: 1rem; }
@@ -79,4 +81,5 @@ legend { font-weight: 500; margin-bottom: .4rem; padding: 0; }
   .aside-foot { display: flex; gap: 1.2rem; padding: .7rem 1rem 0; }
   .cols, .cols.wide-left, .two { grid-template-columns: minmax(0, 1fr); }
   .item { flex-direction: column; }
+  .answer { flex: none; width: 100%; }
 }

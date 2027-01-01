@@ -10,7 +10,7 @@ $share = 'assets/img/powders.webp';
 foreach ([basename($picture ?? '', '.webp'), basename($picture ?? '', '.webp') . '-wide', 'powders-wide'] as $name) {
     if (is_file(__DIR__ . "/../assets/img/share/$name.jpg")) { $share = "assets/img/share/$name.jpg"; break; }
 }
-$private = in_array($here, ['cart', 'checkout', 'order', 'bill', 'account', 'login', 'register', 'track', 'wishlist', '404'], true);
+$private = in_array($here, ['cart', 'checkout', 'order', 'bill', 'return', 'account', 'login', 'register', 'track', 'wishlist', '404'], true);
 $address ??= $here === 'index' ? '' : $here . '.php';
 $about ??= 'Single-herb Ayurvedic powders for hair, skin and daily wellness.';
 $need_now = $here === 'shop' ? asked('need') : '';

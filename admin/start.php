@@ -6,9 +6,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') check_csrf();
 
 function admin_head(string $title): void
 {
-    $links = ['index' => 'Overview', 'orders' => 'Orders', 'products' => 'Products', 'reviews' => 'Reviews', 'coupons' => 'Discount codes', 'messages' => 'Messages'];
+    $links = ['index' => 'Overview', 'orders' => 'Orders', 'returns' => 'Returns', 'products' => 'Products', 'reviews' => 'Reviews', 'coupons' => 'Discount codes', 'messages' => 'Messages'];
     $here = ['order' => 'orders', 'product' => 'products'][basename($_SERVER['PHP_SELF'], '.php')] ?? basename($_SERVER['PHP_SELF'], '.php');
-    $waiting = run("SELECT (SELECT COUNT(*) FROM orders WHERE status = 'Placed') AS orders, (SELECT COUNT(*) FROM reviews WHERE status = 'waiting') AS reviews, (SELECT COUNT(*) FROM messages WHERE done = 0) AS messages")->fetch();
+    $waiting = run("SELECT (SELECT COUNT(*) FROM orders WHERE status = 'Placed') AS orders, (SELECT COUNT(*) FROM order_returns WHERE status IN ('Asked', 'Approved')) AS returns, (SELECT COUNT(*) FROM reviews WHERE status = 'waiting') AS reviews, (SELECT COUNT(*) FROM messages WHERE done = 0) AS messages")->fetch();
     ?>
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><?= e($title) ?> | Clean Herbs admin</title>

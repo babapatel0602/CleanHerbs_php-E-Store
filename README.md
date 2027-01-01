@@ -6,7 +6,7 @@ A full online shop for Ayurvedic powders, built with PHP and MySQL. Every page t
 
 **[Try the admin demo](https://babapatel0602.github.io/CleanHerbs_php-E-Store/admin/)** to run the shop for five minutes. Pack an order, change a price, approve a review and make a discount code.
 
-**Best with two tabs:** buy something in the shop, and watch the order arrive in the admin demo. Mark it as shipped there, and the customer's page changes by itself. Every name is made up, no money is taken, and everything stays in your own browser.
+**Best with two tabs:** buy something in the shop, and watch the order arrive in the admin demo. Mark it as shipped there, and the customer's page changes by itself. Mark it as delivered, and the customer can ask for a return. Every name is made up, no money is taken, and everything stays in your own browser.
 
 Real orders and accounts need the full version below.
 
@@ -37,12 +37,14 @@ Real orders and accounts need the full version below.
 - Side cart with discount codes, ready-made sets and a free delivery bar
 - Checkout with or without an account, cash on delivery
 - A GST bill to print or save as PDF, with CGST and SGST or IGST, and an "Order again" button
+- Returns: pick the packs, say what went wrong, and follow the answer on the order page
 - Order tracking, cancelling, wishlist, and reviews from people who had the herb delivered
 
 **For the shop owner**
 - Sales chart, best sellers and low stock warnings
 - Add and edit products, prices, stock, colours and pictures
 - Move orders from Placed to Delivered
+- Approve or refuse returns, mark refunds, and put packs back on sale
 - Approve reviews, create discount codes, read messages
 
 **For marketing**
@@ -78,10 +80,10 @@ If your database has a password, copy `includes/config.local.example.php` to `in
 
 ## Test it
 
-With a freshly imported database, run `node tests/shop-test.mjs http://localhost/cleanherbs/`. The 32 tests use the shop like real visitors: ordering, cancelling, two people racing for the last pack, forged forms, fake pictures, broken links, and the title and description of every page. Use a fresh database each time, because the tests reach the hourly limits.
+With a freshly imported database, run `node tests/shop-test.mjs http://localhost/cleanherbs/`. The 33 tests use the shop like real visitors: ordering, cancelling, two people racing for the last pack, forged forms, fake pictures, broken links, and the title and description of every page. Use a fresh database each time, because the tests reach the hourly limits.
 
 ## How it is made
 
-Plain PHP 8.1 or newer with PDO, MySQL, and hand-written CSS and JavaScript. There is no framework and nothing to build. The fonts, [Mukta](https://fonts.google.com/specimen/Mukta) and [Rozha One](https://fonts.google.com/specimen/Rozha+One), are stored in `assets/fonts` under the SIL Open Font License, so no page waits for another company. The powder burst is `assets/js/burst.js` and the 3D glass is `assets/js/mix.js`. Both are small files with no 3D library. The burst waits for the first picture, and the glass waits until you scroll. Both pause when they are off screen. Devices that cannot show them get a still picture and a normal list of steps. `tools/make-preview.mjs` makes the GitHub preview from the running shop, with the test checkout and the admin demo. It compares 190 demo pages and actions with the real shop, and stops if one of them differs.
+Plain PHP 8.1 or newer with PDO, MySQL, and hand-written CSS and JavaScript. There is no framework and nothing to build. The fonts, [Mukta](https://fonts.google.com/specimen/Mukta) and [Rozha One](https://fonts.google.com/specimen/Rozha+One), are stored in `assets/fonts` under the SIL Open Font License, so no page waits for another company. The powder burst is `assets/js/burst.js` and the 3D glass is `assets/js/mix.js`. Both are small files with no 3D library. The burst waits for the first picture, and the glass waits until you scroll. Both pause when they are off screen. Devices that cannot show them get a still picture and a normal list of steps. `tools/make-preview.mjs` makes the GitHub preview from the running shop, with the test checkout and the admin demo. It compares 319 demo pages and actions with the real shop, and stops if one of them differs.
 
 The first version was made in November 2025. It was rebuilt in January 2027 with AI coding tools.

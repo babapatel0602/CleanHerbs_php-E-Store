@@ -1,8 +1,8 @@
-// Checkout, order, bill and tracking pages for the GitHub preview, which has no PHP or database.
-// They show the same pages as checkout.php, order.php, bill.php and track.php. An order goes into the same made-up data
+// Checkout, order, bill, return and tracking pages for the GitHub preview, which has no PHP or database.
+// They show the same pages as the .php files with the same names. An order goes into the same made-up data
 // as the admin demo, so the "shop owner" sees it arrive. Nothing is sent anywhere.
 // tools/make-admin-demo.mjs compares these pages with the real ones, and stops if they differ.
-import { STATUSES, date, e, money, moveStock, openStore } from './admin/demo.js';
+import { RETURN_REASONS, STATUSES, date, e, lines as breaks, money, moveStock, openStore, returnPacks } from './admin/demo.js';
 
 const STATES = ['Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Ladakh', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Lakshadweep'];
 const FIELDS = { name: 100, email: 190, phone: 15, address: 255, city: 80, state: 80, pincode: 6, note: 300, payment: 10 };
@@ -36,14 +36,22 @@ ${input('note', 'Note for delivery (optional)', 'maxlength="300"')}
 ${totals(cart)}<a href="full-version.html" data-open="cart">Change the cart</a></aside></div></section>`;
 }
 
-export function orderPage(state, order, isNew) {
-  const steps = STATUSES.slice(0, 4), at = steps.indexOf(order.status);
+/** Only delivered orders, only for seven days, and only once. */
+export const canReturn = (state, order, now) => order.status === 'Delivered' && order.deliveredAt > now - 7 * 864e5 && !state.returns.some((r) => r.order === order.id);
+
+function returnBox(order, r) {
+  const news = { Asked: 'We are looking at it. The answer will show here.', Approved: r.reason === 'missing' ? 'Approved. We will refund you soon.' : 'Approved. Please keep the packs ready for the courier. We refund you when they reach us.', Refunded: r.refundedAt && `Refunded on ${date('j F Y', r.refundedAt)}.`, Refused: 'We could not accept this return.' }[r.status];
+  return `<div class="return-box"><h2>Your return</h2><p>${news}</p>${r.answer ? `<p>Message from the shop: ${breaks(r.answer)}</p>` : ''}<p class="soft">${e(returnPacks(order, r.packs))}. ${r.status === 'Refused' ? 'You can send us a message if something is not clear.' : `Refund: ${money(r.amount)}.`}</p></div>`;
+}
+
+export function orderPage(state, order, isNew, now = Date.now()) {
+  const back = state.returns.find((r) => r.order === order.id), steps = STATUSES.slice(0, 4), at = steps.indexOf(order.status);
   return `<section class="plain"><h1>${isNew ? 'Thank you, ' + e(order.name.split(' ')[0]) : 'Order ' + order.number}</h1>
 <p>Order <b>${order.number}</b>, placed on ${date('j F Y', order.at)}.${isNew ? ' Keep this number to track it.' : ''}</p>
 ${order.status === 'Cancelled' ? '<p style="margin:2rem 0"><b>This order was cancelled.</b></p>' : `<ol class="steps">${steps.map((step, i) => `<li class="${i <= at ? 'done' : ''}"${i === at ? ' aria-current="step"' : ''}>${step}</li>`).join('')}</ol>`}
 <div class="split"><div><ul class="lines">${order.items.map((i) => { const p = state.products.find((x) => x.id === i.product); return `<li${p ? ` style="${colours(p)}"` : ''}><img src="${picture(p)}" alt="" width="96" height="96"><div><span class="line-name">${e(i.name)}</span><span class="soft">${i.grams} g, ${packs(i.quantity)}</span>${order.status === 'Delivered' && p?.slug ? `<br><a href="herb-${e(p.slug)}.html#reviews">Write a review</a>` : ''}</div><span class="line-price">${money(i.price * i.quantity)}</span></li>`; }).join('')}</ul>
-${order.bill || order.status === 'Cancelled' ? `<div class="order-tools no-print"><form method="post" action="api/cart.php" data-cart><input type="hidden" name="do" value="again"><input type="hidden" name="number" value="${order.number}"><button class="button">Order again</button></form>${order.bill ? `<a class="button outline" href="bill.html?number=${order.number}">See the GST bill</a>` : ''}</div><p class="soft no-print">Ordering again uses today’s prices.</p>` : '<p class="soft no-print order-tools">Your GST bill will be ready when the order is packed.</p>'}</div>
-<aside class="summary"><h2>Summary</h2><dl class="totals"><div><dt>Items</dt><dd>${money(order.subtotal)}</dd></div>${order.discount > 0 ? `<div><dt>Discount (${e(order.coupon)})</dt><dd>${money(-order.discount)}</dd></div>` : ''}<div><dt>Delivery</dt><dd>${order.delivery > 0 ? money(order.delivery) : 'Free'}</dd></div><div class="grand"><dt>Total</dt><dd>${money(order.total)}</dd></div></dl>
+${back ? returnBox(order, back) : ''}${order.bill || order.status === 'Cancelled' ? `<div class="order-tools no-print"><form method="post" action="api/cart.php" data-cart><input type="hidden" name="do" value="again"><input type="hidden" name="number" value="${order.number}"><button class="button">Order again</button></form>${order.bill ? `<a class="button outline" href="bill.html?number=${order.number}">See the GST bill</a>` : ''}${canReturn(state, order, now) ? `<a class="button outline" href="return.html?number=${order.number}">Return something</a>` : ''}</div><p class="soft no-print">Ordering again uses today’s prices.</p>` : '<p class="soft no-print order-tools">Your GST bill will be ready when the order is packed.</p>'}</div>
+<aside class="summary"><h2>Summary</h2><dl class="totals"><div><dt>Items</dt><dd>${money(order.subtotal)}</dd></div>${order.discount > 0 ? `<div><dt>Discount (${e(order.coupon)})</dt><dd>${money(-order.discount)}</dd></div>` : ''}<div><dt>Delivery</dt><dd>${order.delivery > 0 ? money(order.delivery) : 'Free'}</dd></div><div class="grand"><dt>Total</dt><dd>${money(order.total)}</dd></div>${order.refunded > 0 ? `<div><dt>Refunded</dt><dd>${money(-order.refunded)}</dd></div>` : ''}</dl>
 <p><b>Payment</b><br>${order.payment === 'cod' ? 'Cash on delivery' : 'Online payment (demo)'}</p>
 <p style="margin-top:1rem"><b>Deliver to</b><br>${e(order.name)}<br>${e(order.address)}<br>${e(order.city)}, ${e(order.state)} ${e(order.pincode)}<br>${e(order.phone)}</p>
 <p class="no-print" style="margin-top:1.4rem"><button class="text" style="padding-left:0" data-print>Print</button></p>
@@ -80,7 +88,33 @@ ${order.status === 'Cancelled' ? '<p><b>This order was cancelled.</b></p>' : ''}
 <div class="scroll"><table class="table"><thead><tr><th>Item</th><th>HSN</th><th class="num">Packs</th><th class="num">Price</th>${cut ? '<th class="num">Discount</th>' : ''}<th class="num">Before GST</th><th class="num">GST ${rate}%</th><th class="num">Total</th></tr></thead>
 <tbody>${lines.map((line) => `<tr><td>${e(line.name)}</td><td>${line.hsn}</td>${num(line.quantity)}${num(rupees(line.price))}${cut ? num(rupees(line.off)) : ''}${num(rupees(line.before))}${num(rupees(line.tax))}${num(rupees(line.total))}</tr>`).join('')}</tbody></table></div>
 <div class="bill-sum"><p><b>In words</b><br>${inWords(sum('total'))}</p><dl class="totals"><div><dt>Before GST</dt><dd>${rupees(sum('before'))}</dd></div>${order.state === SHOP.state ? ['CGST', 'SGST'].map((name) => `<div><dt>${name} ${rate / 2}%</dt><dd>${rupees(sum('tax') / 2)}</dd></div>`).join('') : `<div><dt>IGST ${rate}%</dt><dd>${rupees(sum('tax'))}</dd></div>`}<div class="grand"><dt>Total</dt><dd>${rupees(sum('total'))}</dd></div></dl></div>
-<p class="soft">This is a sample bill from a demo shop. The GST number is not real, and this is not a valid tax invoice.</p></section>`;
+${order.refunded > 0 ? `<p>${money(order.refunded)} of this bill was refunded.</p>` : ''}<p class="soft">This is a sample bill from a demo shop. The GST number is not real, and this is not a valid tax invoice.</p></section>`;
+}
+
+/** What the customer gets back, in rupees. The same sum as refund_for() in includes/returns.php. */
+export function refundFor(state, order, picked) {
+  const lines = billLines(state, order), whole = order.items.every((item, i) => picked[i] === item.quantity);
+  return (order.items.reduce((sum, item, i) => sum + Math.floor(lines[i].total * picked[i] / item.quantity), 0) + (whole ? Math.round(order.delivery * 100) : 0)) / 100;
+}
+
+export function returnPage(state, order, { picked = order.items.map(() => 0), reason = '', note = '' } = {}, errors = {}) {
+  const error = (name) => errors[name] ? `<p class="error" role="alert">${errors[name]}</p>` : '';
+  return `<section class="plain"><h1>Return something</h1><p>Order <b>${order.number}</b>. Opened pouches cannot come back, because they are food and skin care. If something went wrong, tell us here.</p>
+<form method="post" class="form return-form" novalidate><h2>Which packs?</h2>${error('packs')}
+<ul class="lines">${order.items.map((i, n) => { const p = state.products.find((x) => x.id === i.product); return `<li${p ? ` style="${colours(p)}"` : ''}><img src="${picture(p)}" alt="" width="96" height="96"><div><span class="line-name">${e(i.name)}</span><span class="soft">${i.grams} g</span></div><select name="packs[${n}]" aria-label="Packs of ${e(i.name)} to return">${Array.from({ length: i.quantity + 1 }, (_, k) => `<option value="${k}"${k === picked[n] ? ' selected' : ''}>${k === 0 ? 'Keep' : `${k} of ${i.quantity}`}</option>`).join('')}</select></li>`; }).join('')}</ul>
+<h2>What went wrong?</h2>${error('reason')}${Object.entries(RETURN_REASONS).map(([key, label]) => `<label class="pick"><input type="radio" name="reason" value="${key}"${key === reason ? ' checked' : ''}><span><b>${label}</b></span></label>`).join('')}
+<label>Anything else? (optional)<textarea name="note" rows="3" maxlength="500">${e(note)}</textarea></label>
+<p class="soft">You get back what you paid for these packs. If the whole order comes back, you also get the delivery charge.</p>
+<div class="order-tools"><button class="button">Ask for a return</button><a class="button outline" href="order.html?number=${order.number}">Go back</a></div></form></section>`;
+}
+
+/** Reads the return form. With no mistakes it also saves the request. */
+export function askReturn(state, order, data, now) {
+  const picked = order.items.map((item, i) => Math.max(0, Math.min(item.quantity, parseInt(data.get(`packs[${i}]`)) || 0))), reason = String(data.get('reason') ?? ''), note = String(data.get('note') ?? '').trim().slice(0, 500), errors = {};
+  if (!picked.some(Boolean)) errors.packs = 'Choose at least one pack.';
+  if (!RETURN_REASONS[reason]) errors.reason = 'Choose what went wrong.';
+  if (!Object.keys(errors).length && canReturn(state, order, now)) state.returns.push({ id: Math.max(0, ...state.returns.map((r) => r.id)) + 1, order: order.id, reason, note, amount: refundFor(state, order, picked), status: 'Asked', answer: '', at: now, packs: picked.flatMap((quantity, item) => quantity ? [{ item, quantity }] : []) });
+  return { form: { picked, reason, note }, errors };
 }
 
 export function trackPage(form = {}, error = '') {
@@ -144,6 +178,12 @@ async function begin() {
       if (!order?.bill) return location.replace(order && mine().includes(number) ? 'order.html?number=' + number : 'track.html');
       title('Bill ' + order.bill); main.innerHTML = billPage(store.state, order);
     },
+    return(form, errors) {
+      const number = new URLSearchParams(location.search).get('number'), order = store.state.orders.find((o) => o.number === number);
+      if (!order || !mine().includes(number)) return location.replace('track.html');
+      if (!canReturn(store.state, order, Date.now())) return location.replace('order.html?number=' + number);
+      title('Return something'); main.innerHTML = returnPage(store.state, order, form, errors);
+    },
     track(form, error) { title('Track an order'); main.innerHTML = trackPage(form, error); },
   };
 
@@ -160,6 +200,11 @@ async function begin() {
       location.href = `order.html?number=${order.number}&new=1`;
     }
     if (page === 'order') { const order = store.state.orders.find((o) => o.number === new URLSearchParams(location.search).get('number')), done = cancelOrder(store.state, order); store.save(); views.order(); say(done ? 'Your order is cancelled.' : 'This order can no longer be cancelled.', done ? 'ok' : 'bad'); }
+    if (page === 'return') {
+      const order = store.state.orders.find((o) => o.number === new URLSearchParams(location.search).get('number')), { form, errors } = askReturn(store.state, order, data, Date.now());
+      if (Object.keys(errors).length) { views.return(form, errors); return main.querySelector('.error').scrollIntoView({ block: 'center' }); }
+      store.save(); location.href = 'order.html?number=' + order.number;
+    }
     if (page === 'track') {
       const number = String(data.get('number')).trim().toUpperCase(), email = String(data.get('email')).trim(), order = store.state.orders.find((o) => o.number === number && o.email.toLowerCase() === email.toLowerCase());
       if (!order) return views.track({ number: data.get('number'), email }, 'We could not find an order with that number and email.');

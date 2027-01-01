@@ -9,6 +9,7 @@ return array_merge([
     'db_pass' => '',       // XAMPP default
     'free_delivery_from' => 499,
     'delivery_fee' => 49,
+    'return_days' => 7,    // how long after delivery a customer can ask for a return
     // For the GST bill. These are samples. Ask an accountant for the right rate and HSN codes
     'shop_address' => '12 Sample Street, Pune',
     'shop_state' => 'Maharashtra',

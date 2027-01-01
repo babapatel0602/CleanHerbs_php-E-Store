@@ -23,6 +23,7 @@ require __DIR__ . '/includes/header.php';
     <tbody><?php foreach ($lines as $line): ?><tr><td><?= e($line['name']) ?></td><td><?= e($line['hsn']) ?></td><td class="num"><?= $line['quantity'] ?></td><td class="num"><?= $rupees($line['price']) ?></td><?php if ($order['discount'] > 0): ?><td class="num"><?= $rupees($line['off']) ?></td><?php endif ?><td class="num"><?= $rupees($line['before']) ?></td><td class="num"><?= $rupees($line['tax']) ?></td><td class="num"><?= $rupees($line['total']) ?></td></tr><?php endforeach ?></tbody></table></div>
   <div class="bill-sum"><p><b>In words</b><br><?= in_words($sum('total')) ?></p>
     <dl class="totals"><div><dt>Before GST</dt><dd><?= $rupees($sum('before')) ?></dd></div><?php if ($own_state): ?><div><dt>CGST <?= $rate / 2 ?>%</dt><dd><?= $rupees(intdiv($sum('tax'), 2)) ?></dd></div><div><dt>SGST <?= $rate / 2 ?>%</dt><dd><?= $rupees(intdiv($sum('tax'), 2)) ?></dd></div><?php else: ?><div><dt>IGST <?= $rate ?>%</dt><dd><?= $rupees($sum('tax')) ?></dd></div><?php endif ?><div class="grand"><dt>Total</dt><dd><?= $rupees($sum('total')) ?></dd></div></dl></div>
+  <?php if ($order['refunded'] > 0): ?><p><?= money($order['refunded']) ?> of this bill was refunded.</p><?php endif ?>
   <p class="soft">This is a sample bill from a demo shop. The GST number is not real, and this is not a valid tax invoice.</p>
 </section>
 <?php require __DIR__ . '/includes/footer.php' ?>

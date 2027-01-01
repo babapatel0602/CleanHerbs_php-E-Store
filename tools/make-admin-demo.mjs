@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
 
-export const VERSION = 3; // a higher number gives every visitor fresh demo data
+export const VERSION = 4; // a higher number gives every visitor fresh demo data
 export const coupons = [{ code: 'HERBS10', kind: 'percent', amount: 10, min_total: 300, active: 1 }, { code: 'WASHDAY', kind: 'flat', amount: 50, min_total: 400, active: 1 }, { code: 'RAIN15', kind: 'percent', amount: 15, min_total: 600, active: 0 }];
 const stock = { 1: [31, 12, 3], 2: [5, 18, 4], 3: [27, 16, 9], 4: [22, 11, 8], 5: [34, 14, 7], 6: [19, 2, 10], 7: [41, 20, 12], 8: [16, 9, 6], 9: [24, 13, 11], 10: [14, 1, 0], 11: [29, 15, 4], 12: [8, 6, 5] }; // packs of 100, 250 and 500 g
 const OUT = 'docs/admin/';
@@ -82,14 +82,26 @@ const buyers = [0, 8, 4, 15, 10, 20, 17, 6, 2];
 const reviews = words.map(([product, rating, body, status, days], i) => ({ id: i + 1, product, rating, body, status, who: people[buyers[i]].name, ago: Math.round(days * 1440) }));
 const messages = [['Do you sell 1 kg packs for a salon? We need reetha and shikakai every month.', 1, 19], ['My order came with one pouch missing. Can you send it again?', 1, 12], ['Is the neem powder safe to use on the face, or only on the scalp?', 1, 8], ['Can I change the address on my order? I placed it this morning.', 0, 1.1], ['Will the 500 g rose pack be back in stock soon?\nI need two.', 0, .6], ['Thank you for the quick delivery. The recipe cards are a nice idea.', 0, .1]]
   .map(([body, done, days], i) => { const who = people[[3, 11, 12, 18, 22, 7][i]]; return { id: i + 1, name: who.name, email: who.email, body, done, ago: Math.round(days * 1440) }; });
-const data = { version: VERSION, products, orders: maker.orders, reviews, messages, coupons, people };
+const taken = new Set(), delivered = (days) => { const found = maker.orders.filter((o) => o.status === 'Delivered' && !taken.has(o.id)).sort((a, b) => Math.abs(a.ago - days * 1440) - Math.abs(b.ago - days * 1440))[0]; taken.add(found.id); return found; };
+const returns = [
+  [27, 'torn', 'I do not like the smell.', 'Refused', 'We can only take back pouches that arrived torn. An opened pouch cannot be sold again.', 21, 20.4],
+  [19, 'missing', 'Only one pouch was in the box.', 'Refunded', 'You are right, we forgot to pack it. Sorry!', 13, 12.6, 11],
+  [9.4, 'torn', 'The seal was open and there was powder in the box.', 'Approved', 'Sorry about that. The courier will call you before coming.', 4.1, 3.5],
+  [7.2, 'wrong', 'The powder inside has a different colour from the picture.', 'Asked', '', .35],
+].map(([days, reason, note, status, answer, asked, answered, refunded], i) => {
+  const order = delivered(days), picked = order.items.map((_, n) => n === 0 ? 1 : 0), amount = test.refundFor({ products }, order, picked); if (status === 'Refunded') order.refunded = amount;
+  return { id: i + 1, order: order.id, reason, note, amount, status, answer, packs: [{ item: 0, quantity: 1 }], ago: Math.round(asked * 1440), ...(answered && { answeredAgo: Math.round(answered * 1440) }), ...(refunded && { refundedAgo: refunded * 1440 }) };
+});
+const data = { version: VERSION, products, orders: maker.orders, returns, reviews, messages, coupons, people };
 
 /* ---------- The same data in the real database ---------- */
 const now = Math.floor(Date.now() / 1000) * 1000, state = fresh(data, now), q = sqlText;
 const time = (at) => new Date(at + 198e5).toISOString().slice(0, 19).replace('T', ' ');
 runSql([
-  ...state.orders.flatMap((o) => [`INSERT INTO orders (id, number, name, email, phone, address, city, state, pincode, note, payment, subtotal, discount, delivery, total, coupon, status, bill, billed_at, created_at) VALUES (${[o.id, o.number, o.name, o.email, o.phone, o.address, o.city, o.state, o.pincode, o.note, o.payment, o.subtotal, o.discount, o.delivery, o.total, o.coupon, o.status, o.bill ?? null, o.bill ? time(o.billedAt) : null, time(o.at)].map(q)});`,
+  ...state.orders.flatMap((o) => [`INSERT INTO orders (id, number, name, email, phone, address, city, state, pincode, note, payment, subtotal, discount, delivery, total, coupon, status, bill, billed_at, delivered_at, refunded, created_at) VALUES (${[o.id, o.number, o.name, o.email, o.phone, o.address, o.city, o.state, o.pincode, o.note, o.payment, o.subtotal, o.discount, o.delivery, o.total, o.coupon, o.status, o.bill ?? null, o.bill ? time(o.billedAt) : null, o.deliveredAt ? time(o.deliveredAt) : null, o.refunded ?? 0, time(o.at)].map(q)});`,
     ...o.items.map((i) => `INSERT INTO order_items (order_id, product_id, size_id, name, grams, price, quantity) SELECT ${o.id}, product_id, id, ${q(i.name)}, grams, ${i.price}, ${i.quantity} FROM product_sizes WHERE product_id = ${i.product} AND grams = ${i.grams};`)]),
+  ...state.returns.flatMap((r) => [`INSERT INTO order_returns (id, order_id, reason, note, amount, status, answer, created_at, answered_at, refunded_at) VALUES (${[r.id, r.order, r.reason, r.note, r.amount, r.status, r.answer, time(r.at), r.answeredAt ? time(r.answeredAt) : null, r.refundedAt ? time(r.refundedAt) : null].map(q)});`,
+    ...r.packs.map((p) => `INSERT INTO return_items (return_id, item_id, quantity) SELECT ${r.id}, id, ${p.quantity} FROM order_items WHERE order_id = ${r.order} ORDER BY id LIMIT 1 OFFSET ${p.item};`)]),
   ...state.reviews.flatMap((r) => [`INSERT INTO users (name, email, password) VALUES (${q(r.who)}, ${q('review' + r.id + '@example.com')}, 'x');`, `INSERT INTO reviews (id, product_id, user_id, rating, body, status, created_at) VALUES (${[r.id, r.product].map(q)}, LAST_INSERT_ID(), ${[r.rating, r.body, r.status, time(r.at)].map(q)});`]),
   ...state.messages.map((m) => `INSERT INTO messages (id, name, email, body, done, created_at) VALUES (${[m.id, m.name, m.email, m.body, m.done, time(m.at)].map(q)});`)]);
 
@@ -111,7 +123,7 @@ async function both(page, search, fields) {
   const [next, rest = ''] = to.split('.html'); await same(next, rest, real);
 }
 const everything = async () => {
-  for (const page of ['index', 'orders', 'products', 'coupons', 'reviews', 'messages', 'product']) await same(page);
+  for (const page of ['index', 'orders', 'returns', 'products', 'coupons', 'reviews', 'messages', 'product']) await same(page);
   for (const search of ['?status=Placed', '?status=Cancelled', '?status=&page=2', '?status=Delivered&q=rao', '?q=example.com&page=3', '?q=zzz', '?q=9']) await same('orders', search);
 };
 await everything();
@@ -160,9 +172,17 @@ const order = await buy('a good order', asha), { id } = await placed(order.numbe
 for (const status of ['Packed', 'Shipped', 'Delivered']) { await both('order', '?id=' + id, { status }); check(status, await guest('order.php?number=' + order.number), test.orderPage(state, order)); }
 check('the bill, inside the state, with a discount', await guest('bill.php?number=' + order.number), test.billPage(state, order));
 const far = { ...asha, name: 'Nina Joseph', city: 'Kochi', state: 'Kerala', pincode: '682001', payment: 'cod' };
+for (const o of state.orders) check('the customer page of order ' + o.id, await open('order.php?number=' + o.number), test.orderPage(state, o)); // also shows who can still return something
+const givenBack = async (what, order, fields, real) => { const form = new FormData(); for (const [key, value] of Object.entries(fields)) form.append(key, value); real = await guest('return.php?number=' + order.number, fields); const { form: typed, errors } = test.askReturn(state, order, form, Date.now()); check(what, real, Object.keys(errors).length ? test.returnPage(state, order, typed, errors) : test.orderPage(state, order)); };
+check('the return form', await guest('return.php?number=' + order.number), test.returnPage(state, order)); await givenBack('an empty return', order, { note: 'Hm "what" <b>now</b>' }); await givenBack('a return without a reason', order, { 'packs[1]': 1, reason: 'bored' });
+await givenBack('a good return', order, { 'packs[0]': 1, 'packs[2]': 99, reason: 'wrong', note: 'Two lines\nof <text>' });
+const asked = state.returns.at(-1); await both('order', '?id=' + id, { status: 'Cancelled' }); await both('returns', '', { id: asked.id, status: 'Refused', answer: '' }); await both('returns', '', { id: asked.id, status: 'Refunded' });
+await both('returns', '', { id: asked.id, status: 'Approved', answer: 'Sorry & <thanks>' }); check('an approved return', await guest('order.php?number=' + order.number), test.orderPage(state, order));
+await both('returns', '', { id: asked.id, status: 'Refunded', restock: 'on' }); check('a refunded return', await guest('order.php?number=' + order.number), test.orderPage(state, order)); check('a bill with a refund', await guest('bill.php?number=' + order.number), test.billPage(state, order));
 await put({ do: 'add', size: sizeOf('turmeric', 100), quantity: 1 }); await put({ do: 'add', size: sizeOf('neem', 100), quantity: 1 });
 const small = await buy('a small order to another state', far); await both('order', '?id=' + (await placed(small.number)).id, { status: 'Packed' });
-check('the bill, to another state, with delivery', await guest('bill.php?number=' + small.number), test.billPage(state, small)); await open('admin/index.php');
+check('the bill, to another state, with delivery', await guest('bill.php?number=' + small.number), test.billPage(state, small)); await both('order', '?id=' + small.id, { status: 'Delivered' });
+await givenBack('the whole order, with the delivery charge', small, { 'packs[0]': 1, 'packs[1]': 1, reason: 'missing' }); await both('returns', '', { id: state.returns.at(-1).id, status: 'Refused', answer: 'The courier has a photo.' }); check('a refused return', await guest('order.php?number=' + small.number), test.orderPage(state, small)); await everything();
 const repeat = await put({ do: 'again', number: order.number }); await checkout('ordering everything again'); if (!repeat.added.length) throw new Error('Order again added nothing.');
 box.emptyCart(); for (const { id } of box.previewCart().items) throw new Error('The cart is not empty: ' + id); while ((await guest('checkout.php')).includes('<h1>Checkout</h1>')) for (const [, id] of (await guest('cart.php')).matchAll(/name="size" value="(\d+)"/g)) await guest('api/cart.php', { do: 'set', size: id, quantity: 0 });
 await put({ do: 'add', size: sizeOf('turmeric', 500), quantity: 1 }); await put({ do: 'add', size: sizeOf('rose', 100), quantity: 3 });
@@ -179,7 +199,7 @@ const page = shell.replace(/<title>[^<]*/, '<title>Clean Herbs admin').replace('
   .replace('href="index.php"', 'href="index.html"').replace(/<main>[\s\S]*<\/main>/, '<main tabindex="-1"><p class="slow">The demo is loading. If nothing happens in a few seconds, please refresh the page. It needs JavaScript.</p></main><script type="module" src="demo.js"></script>');
 if (/\.php|csrf/.test(page)) throw new Error('The demo page still has a link to the server.');
 mkdirSync(OUT, { recursive: true });
-for (const name of ['index', 'orders', 'order', 'products', 'product', 'coupons', 'reviews', 'messages']) writeFileSync(`${OUT}${name}.html`, page);
+for (const name of ['index', 'orders', 'order', 'returns', 'products', 'product', 'coupons', 'reviews', 'messages']) writeFileSync(`${OUT}${name}.html`, page);
 writeFileSync(OUT + 'data.js', '// Made-up data for the admin demo, written by tools/make-admin-demo.mjs\nexport default ' + JSON.stringify(data) + ';\n');
 cpSync('tools/admin-demo.js', OUT + 'demo.js'); cpSync('tools/admin-demo.css', OUT + 'demo.css'); cpSync('assets/css/admin.css', 'docs/assets/css/admin.css');
 cpSync('tools/demo-shop.js', 'docs/demo-shop.js'); cpSync('tools/demo-shop.css', 'docs/demo-shop.css');

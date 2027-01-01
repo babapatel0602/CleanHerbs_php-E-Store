@@ -41,7 +41,7 @@ test('the first account on this computer is the admin and later ones are not', a
   assert.match((await admin.send('register.php', { name: 'Shop Owner', email: 'owner@example.com', password: secret() })).to, /admin/);
   assert.equal((await admin.open('admin/index.php')).code, 200);
   assert.equal((await buyer.send('register.php', { name: '<b>Buyer</b>', email: buyerId, password: buyerPassword })).to, 'account.php');
-  for (const page of ['index', 'orders', 'order', 'products', 'product', 'reviews', 'coupons', 'messages']) {
+  for (const page of ['index', 'orders', 'order', 'returns', 'products', 'product', 'reviews', 'coupons', 'messages']) {
     for (const person of [buyer, stranger]) assert.equal((await person.open(`admin/${page}.php`)).to, '../login.php', page);
   }
 });
@@ -325,6 +325,46 @@ test('order again fills the cart, and says what is missing', async () => {
   const part = await other.cart({ do: 'again', number });
   assert.match(part.error, /Safed musli 100 g is sold out/); assert.deepEqual([part.count, part.added.length], [2, 1]);
   await admin.send('admin/product.php?id=' + edit, { ...fields, need: 'daily', active: 'on' });
+});
+
+test('returns follow the rules, and the refund is what was really paid', async () => {
+  const visitor = new Visitor(), [pink] = await visitor.sizes('hibiscus'), [tulsi] = await visitor.sizes('tulsi'), sales = async () => Number((await admin.open('admin/index.php')).text.match(/Sales, last 30 days<\/dt><dd>₹([\d,.]+)/)[1].replaceAll(',', ''));
+  const buy = async (packs, code) => {
+    for (const [size, quantity] of packs) await visitor.cart({ do: 'add', size, quantity });
+    if (code) await visitor.cart({ do: 'coupon', code });
+    const number = (await visitor.order()).to.match(/CH\d{7}/)[0], id = (await admin.open('admin/orders.php?q=' + number)).text.match(/order\.php\?id=(\d+)/)[1];
+    return { number, page: 'return.php?number=' + number, order: 'order.php?number=' + number, mark: (status) => admin.send('admin/order.php?id=' + id, { status }), admin: 'admin/order.php?id=' + id };
+  };
+  const first = await buy([[pink.id, 2], [tulsi.id, 1]], 'HERBS10');
+  assert.match((await visitor.open(first.page)).to, /order\.php/); // not delivered yet
+  await first.mark('Delivered');
+  assert.ok((await visitor.open(first.order)).text.includes('Return something'));
+  assert.equal((await new Visitor().open(first.page)).to, 'track.php');
+  const wrong = (await visitor.send(first.page, { 'packs[0]': 0, 'packs[1]': 0, note: 'x' })).text;
+  assert.ok(wrong.includes('Choose at least one pack.') && wrong.includes('Choose what went wrong.'));
+  assert.match((await visitor.send(first.page, { 'packs[0]': 1, 'packs[1]': -5, reason: 'torn', note: 'It was <b>open</b>' })).to, /order\.php/);
+  const asked = (await visitor.open(first.order)).text;
+  assert.ok(asked.includes('Hibiscus 100 g, 1 pack. Refund: ₹162.') && !asked.includes('Return something')); // 180 less 10 percent
+  assert.match((await visitor.send(first.page, { 'packs[0]': 2, reason: 'torn' })).to, /order\.php/); // only once
+  await first.mark('Cancelled'); assert.match((await admin.open(first.admin)).text, /cannot be cancelled/);
+  const inbox = (await admin.open('admin/returns.php')).text, id = inbox.match(/name="id" value="(\d+)"/)[1];
+  assert.ok(inbox.includes('It was &lt;b&gt;open&lt;/b&gt;') && inbox.match(/<article/g).length === 1);
+  await admin.send('admin/returns.php', { id, status: 'Refunded' }); await admin.send('admin/returns.php', { id, status: 'Refused', answer: ' ' });
+  assert.ok((await visitor.open(first.order)).text.includes('We are looking at it')); // it must be approved first, and a refusal needs a message
+  await admin.send('admin/returns.php', { id, status: 'Approved', answer: 'Sorry about that.' });
+  const before = await sales(), stock = (await visitor.sizes('hibiscus'))[0].stock;
+  await admin.send('admin/returns.php', { id, status: 'Refunded', restock: 'on' }); await admin.send('admin/returns.php', { id, status: 'Refunded', restock: 'on' });
+  assert.equal((await visitor.sizes('hibiscus'))[0].stock, stock + 1); assert.equal(Math.round((before - await sales()) * 100), 16200);
+  const done = (await visitor.open(first.order)).text; assert.ok(done.includes('Sorry about that.') && done.includes('-₹162') && /Refunded on \d+ \w+ \d{4}/.test(done));
+  assert.ok((await visitor.open('bill.php?number=' + first.number)).text.includes('₹162 of this bill was refunded.'));
+
+  const small = await buy([[tulsi.id, 1]]); await small.mark('Delivered');
+  await visitor.send(small.page, { 'packs[0]': 9, reason: 'missing' });
+  assert.ok((await visitor.open(small.order)).text.includes('Refund: ₹214.')); // 165, and 49 for delivery because the whole order comes back
+  const other = (await admin.open('admin/returns.php')).text.match(/name="id" value="(\d+)"/)[1];
+  await admin.send('admin/returns.php', { id: other, status: 'Refused', answer: 'The courier has a photo of it.' });
+  const no = (await visitor.open(small.order)).text; assert.ok(no.includes('We could not accept this return.') && no.includes('The courier has a photo of it.') && !no.includes('-₹214'));
+  assert.equal((await visitor.open('admin/returns.php')).to, '../login.php');
 });
 
 test('one visitor cannot flood the shop with orders', async () => {

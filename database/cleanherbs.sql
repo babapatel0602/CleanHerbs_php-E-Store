@@ -89,6 +89,8 @@ CREATE TABLE orders (
   status ENUM('Placed','Packed','Shipped','Delivered','Cancelled') NOT NULL DEFAULT 'Placed',
   bill VARCHAR(16) NULL UNIQUE,
   billed_at TIMESTAMP NULL DEFAULT NULL,
+  delivered_at TIMESTAMP NULL DEFAULT NULL,
+  refunded DECIMAL(10,2) NOT NULL DEFAULT 0,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   KEY by_user (user_id), KEY by_time (created_at),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
@@ -107,6 +109,29 @@ CREATE TABLE order_items (
   FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
   FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL,
   FOREIGN KEY (size_id) REFERENCES product_sizes(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE order_returns (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  order_id INT UNSIGNED NOT NULL UNIQUE,
+  reason ENUM('torn','wrong','missing') NOT NULL,
+  note VARCHAR(500) NOT NULL DEFAULT '',
+  amount DECIMAL(10,2) NOT NULL,
+  status ENUM('Asked','Approved','Refused','Refunded') NOT NULL DEFAULT 'Asked',
+  answer VARCHAR(500) NOT NULL DEFAULT '',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  answered_at TIMESTAMP NULL DEFAULT NULL,
+  refunded_at TIMESTAMP NULL DEFAULT NULL,
+  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE return_items (
+  return_id INT UNSIGNED NOT NULL,
+  item_id INT UNSIGNED NOT NULL,
+  quantity SMALLINT UNSIGNED NOT NULL,
+  PRIMARY KEY (return_id, item_id),
+  FOREIGN KEY (return_id) REFERENCES order_returns(id) ON DELETE CASCADE,
+  FOREIGN KEY (item_id) REFERENCES order_items(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE reviews (

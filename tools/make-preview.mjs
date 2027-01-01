@@ -76,8 +76,8 @@ cpSync('assets', OUT + 'assets', { recursive: true, filter: (path) => !/admin\.c
 if (shots.length) cpSync('tools/shots', OUT + 'shots', { recursive: true });
 writeFileSync(OUT + 'preview.js', readFileSync('tools/preview.js'));
 writeFileSync(OUT + '.nojekyll', '');
-for (const name of ['checkout', 'order', 'bill', 'track']) writeFileSync(`${OUT}${name}.html`, convert(await page('track.php')).replace(/<link rel="canonical"[^>]*>\n?/, '').replace(/<title>[^<]*/, `<title>${{ checkout: 'Checkout', order: 'Your order', bill: 'Your bill', track: 'Track an order' }[name]} | Clean Herbs`)
+for (const name of ['checkout', 'order', 'bill', 'return', 'track']) writeFileSync(`${OUT}${name}.html`, convert(await page('track.php')).replace(/<link rel="canonical"[^>]*>\n?/, '').replace(/<title>[^<]*/, `<title>${{ checkout: 'Checkout', order: 'Your order', bill: 'Your bill', return: 'Return something', track: 'Track an order' }[name]} | Clean Herbs`)
   .replace(/<main id="main">[\s\S]*?<\/main>/, '<main id="main"><section class="plain slow"><p>This page is loading. If nothing happens in a few seconds, please refresh it.</p></section></main>')
   .replace('</head>', '<link rel="modulepreload" href="demo-shop.js"><link rel="modulepreload" href="admin/demo.js"><link rel="modulepreload" href="admin/data.js"><link rel="stylesheet" href="demo-shop.css"><script type="module" src="demo-shop.js"></script>\n</head>'));
-console.log(pages.length + 5, 'pages written to docs/');
+console.log(pages.length + 6, 'pages written to docs/');
 await makeDemo(shop);

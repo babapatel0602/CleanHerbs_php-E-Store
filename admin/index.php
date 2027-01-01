@@ -1,8 +1,8 @@
 <?php
 require __DIR__ . '/start.php';
-$sum = run("SELECT COUNT(*) AS orders, COALESCE(SUM(total), 0) AS sales, COALESCE(AVG(total), 0) AS average FROM orders WHERE status <> 'Cancelled' AND created_at > NOW() - INTERVAL 30 DAY")->fetch();
+$sum = run("SELECT COUNT(*) AS orders, COALESCE(SUM(total - refunded), 0) AS sales, COALESCE(AVG(total - refunded), 0) AS average FROM orders WHERE status <> 'Cancelled' AND created_at > NOW() - INTERVAL 30 DAY")->fetch();
 $customers = run('SELECT COUNT(DISTINCT email) FROM orders')->fetchColumn();
-$by_day = run("SELECT DATE(created_at) AS day, SUM(total) AS sales FROM orders WHERE status <> 'Cancelled' AND created_at >= CURDATE() - INTERVAL 13 DAY GROUP BY day")->fetchAll(PDO::FETCH_KEY_PAIR);
+$by_day = run("SELECT DATE(created_at) AS day, SUM(total - refunded) AS sales FROM orders WHERE status <> 'Cancelled' AND created_at >= CURDATE() - INTERVAL 13 DAY GROUP BY day")->fetchAll(PDO::FETCH_KEY_PAIR);
 $days = [];
 for ($i = 13; $i >= 0; $i--) { $day = date('Y-m-d', strtotime("-$i day")); $days[$day] = (float) ($by_day[$day] ?? 0); }
 $top_day = max(1, max($days));
