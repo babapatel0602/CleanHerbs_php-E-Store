@@ -17,7 +17,7 @@ return array_merge([
     'shop_pincode' => '411001',
     'gstin' => '27ABCDE1234F1Z5 (sample)',
     'gst_rate' => 5,       // percent, already inside the prices
-    'hsn' => ['turmeric' => '0910', 'other' => '1211'],
+    'hsn' => ['turmeric' => '0910', 'methi' => '0910', 'cinnamon' => '0906', 'beetroot' => '0712', 'multani-mitti' => '2508', 'other' => '1211'],
     'ga4_id' => '',        // your Google Analytics 4 ID, like G-ABC123. Empty means no tracking
     'setup_code' => '',    // needed to create the admin account on a public server. See README
     'show_errors' => false,

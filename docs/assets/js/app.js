@@ -331,6 +331,7 @@ if (mix) {
       if (localStorage.getItem('steps') === 'short') choose(true);
     }
     addEventListener('scroll', load, { once: true, passive: true }); // early, so the glass is ready when you reach it
+    if (!hero) addEventListener('load', () => setTimeout(() => window.requestIdleCallback ? requestIdleCallback(load, { timeout: 2500 }) : load(), 1200)); // on recipe and herb pages it is close to the top, so it gets ready once the page is quiet
     new IntersectionObserver(([entry]) => { if (entry.isIntersecting) load(); }, { rootMargin: '300px 0px' }).observe(mix);
   }
 }

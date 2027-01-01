@@ -167,13 +167,21 @@ html.pour .top { view-transition-name: none; transition: none; }
   display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); padding-block: 0;
   .mix-stage { display: block; position: sticky; top: var(--top); align-self: start; height: calc(100svh - var(--top)); margin-left: calc(var(--pad) * -1); }
   canvas { position: absolute; top: 0; left: 0; width: 126%; height: 100%; mask-image: linear-gradient(90deg, #000 86%, transparent); animation: mix-in .6s var(--ease); }
-  .mix-words { position: relative; padding: clamp(3rem, 9vh, 6rem) 0 34vh clamp(1rem, 3vw, 3rem); }
-  &.menu .mix-words { padding-bottom: 12vh; }
+  .mix-words { position: relative; padding: clamp(3rem, 9vh, 6rem) 0 40svh clamp(1rem, 3vw, 3rem); } /* the space below keeps the scene in place until its last moment has played */
+  &.menu .mix-words { padding-bottom: 26svh; }
   .mix-steps { display: block; font-size: clamp(1.5rem, 2.3vw, 2.1rem); line-height: 1.35; }
-  .mix-steps li { min-height: 84svh; align-content: center; transition: opacity .35s; }
+  /* Tall steps, so one turn of the wheel moves the scene only a little. The words stay beside the scene until the next step. */
+  .mix-steps li { min-height: 150svh; align-content: stretch; transition: opacity .35s; }
+  .mix-steps li::before, .mix-steps li > * { position: sticky; top: 42svh; align-self: start; }
+  &.menu .mix-steps li { min-height: 175svh; }
+  &.menu .mix-steps li > * { top: 32svh; }
+  &.making .mix-steps li { min-height: 130svh; }
   .mix-steps li::before { font-size: clamp(3rem, 5vw, 4.6rem); line-height: .8; }
   .mix-steps:has(.now) li:not(.now) { opacity: .3; }
 }
+/* While the scene is getting ready */
+.js .mix[data-mix]:not(.plain, .live) .mix-stage::after { content: ''; position: absolute; top: 50%; left: 50%; width: 5rem; height: 5rem; margin: -2.5rem; border-radius: 50%; background: var(--pigment); opacity: .25; animation: wait 1.4s ease-in-out infinite alternate; }
+@keyframes wait { from { transform: scale(.55); } to { transform: scale(1); opacity: .5; } }
 @keyframes mix-in { from { opacity: 0; } }
 .after h2 { margin-bottom: 1.2rem; }
 .after { padding: clamp(3rem, 6vw, 5rem) var(--pad) 0; }
@@ -465,9 +473,9 @@ html:not(.js) .finder fieldset { display: block !important; margin-bottom: 2.5re
 .answers span { display: block; padding: .9rem 1.8rem; border: 1.5px solid var(--dark); border-radius: 99px; font-weight: 500; font-size: 1.2rem; transition: background .25s, color .25s; }
 .answers input:hover + span, .answers input:checked + span { background: var(--dark); color: #fff; }
 .answers input:focus-visible + span { outline: 3px solid var(--dark); outline-offset: 3px; }
-.finder-herbs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4rem 1rem; }
+.finder-herbs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: min(1.5rem, 2.4svh) .5rem; font-size: .95rem; }
 .finder-herbs li { display: grid; justify-items: center; gap: .5rem; font-weight: 500; text-align: center; line-height: 1.2; transition: transform .7s var(--ease), opacity .7s; transition-delay: calc(sibling-index() * 20ms); }
-.finder-herbs i { width: clamp(3.4rem, 7.5vw, 6.5rem); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--pigment), #fff 28%), var(--pigment) 58%, color-mix(in srgb, var(--pigment), #000 16%)); }
+.finder-herbs i { width: clamp(2.6rem, min(5.2vw, 9.5svh), 5.2rem); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--pigment), #fff 28%), var(--pigment) 58%, color-mix(in srgb, var(--pigment), #000 16%)); }
 .finder-herbs .less { transform: scale(.72); opacity: .5; }
 .finder-herbs .out { transform: scale(.2); opacity: 0; }
 html:not(.js) .finder-herbs { display: none; }
@@ -521,7 +529,7 @@ html:not(.js) .finder-herbs { display: none; }
   .hero-name :last-child { margin-left: auto; }
   .swatches { bottom: 1.2rem; gap: .7rem; }
   .finder { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1.5rem; }
-  .finder-herbs { gap: .8rem .4rem; font-size: .95rem; }
+  .finder-herbs { grid-template-columns: repeat(4, 1fr); gap: .8rem .4rem; }
   .finder-foot { margin-top: 1.5rem; }
   .needs a { grid-template-columns: 1fr auto; }
   .needs-list { grid-column: 1 / -1; text-align: left; margin-top: -.4rem; }
@@ -540,11 +548,15 @@ html:not(.js) .finder-herbs { display: none; }
     display: block;
     .mix-stage { z-index: 2; height: 50svh; margin-inline: calc(var(--pad) * -1); background: var(--field); transition: background-color .7s var(--ease); }
     canvas { width: 100%; mask-image: none; }
-    .mix-words { padding: 1.5rem 0 18vh; }
-    &.menu .mix-words { padding-bottom: 6vh; }
+    .mix-words { padding: 1.5rem 0 22svh; }
+    &.menu .mix-words { padding-bottom: 10svh; }
     .mix-stage .mix-view { top: .8rem; font-size: 1rem; padding-inline: 1rem; }
     .mix-steps { font-size: 1.45rem; }
-    .mix-steps li { min-height: 50svh; grid-template-columns: 2.6rem 1fr; }
+    .mix-steps li { min-height: 105svh; grid-template-columns: 2.6rem 1fr; }
+    .mix-steps li::before, .mix-steps li > * { top: calc(50svh + var(--top) + 2rem); }
+    &.menu .mix-steps li { min-height: 125svh; }
+    &.menu .mix-steps li > * { top: calc(50svh + var(--top) + 1rem); }
+    &.making .mix-steps li { min-height: 95svh; }
     &.menu .mix-steps li { grid-template-columns: 1fr; }
   }
   .pd-image { position: static; height: auto; }

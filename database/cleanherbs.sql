@@ -177,7 +177,20 @@ INSERT INTO products (slug, name, hindi, latin, need, part, featured, image, col
 ('shikakai','Shikakai','शिकाकाई','Senegalia rugata','hair','Pod',0,'shikakai.webp','#DFCBBC','#7C4A34','#351A10','Ground pods for a mild, traditional hair wash.','Shikakai means fruit for hair. The pods are dried and ground into a soft brown powder that cleans without stripping. It is often mixed with reetha and amla.','Mix three tablespoons with warm water to a thin paste. Massage it into wet hair and rinse well.','For outside use only. Keep it out of your eyes.'),
 ('rose','Rose petal','गुलाब','Rosa damascena','skin','Petal',0,'rose.webp','#EDC9CC','#D2607A','#541625','Soft pink petals with a real rose smell.','Dried damask rose petals, ground to a soft pink powder. The smell comes from the flower alone. Nothing is added to make it stronger.','Mix one tablespoon with curd or milk for a simple face pack. A pinch also works well in kheer and lassi.','The smell fades with air, so close the pouch tightly.'),
 ('tulsi','Tulsi','तुलसी','Ocimum tenuiflorum','daily','Leaf',0,'tulsi.webp','#D5D7BD','#6A7B3C','#262E12','Holy basil for tea, kadha and everyday cooking.','Tulsi grows in courtyards all over India. The dried leaf is peppery and slightly sweet, with a smell close to clove.','Steep half a teaspoon in hot water for five minutes. Add ginger and honey for a simple kadha.','Ask a doctor first if you take blood-thinning medicine.'),
-('safed-musli','Safed musli','सफेद मूसली','Chlorophytum borivilianum','daily','Root',0,'safed-musli.webp','#DBD4C6','#A59A85','#39342A','A pale, mild root powder, taken with milk.','Safed musli is a white root that is peeled, dried and ground. The powder is pale, mild and almost creamy, which makes it easy to mix.','Stir half a teaspoon into warm milk once a day.','Not for use in pregnancy. Ask a doctor first if you take regular medicine.');
+('safed-musli','Safed musli','सफेद मूसली','Chlorophytum borivilianum','daily','Root',0,'safed-musli.webp','#DBD4C6','#A59A85','#39342A','A pale, mild root powder, taken with milk.','Safed musli is a white root that is peeled, dried and ground. The powder is pale, mild and almost creamy, which makes it easy to mix.','Stir half a teaspoon into warm milk once a day.','Not for use in pregnancy. Ask a doctor first if you take regular medicine.'),
+-- Added in January 2027, chosen from what people in India search for most
+('shatavari','Shatavari','शतावरी','Asparagus racemosus','daily','Root',0,'shatavari.webp','#DCD5C2','#B9A274','#3E3018','Mild, slightly sweet root powder for warm milk.','Shatavari is the root of a climbing plant related to asparagus. It is peeled, dried and ground to a pale cream powder. The taste is mild and a little sweet, so it is one of the easier roots to drink.','Stir half a teaspoon into warm milk and simmer it for three minutes. Sweeten it with a date or some jaggery.','Do not use it if you are allergic to asparagus. Ask a doctor first if you are pregnant or breastfeeding, have a hormone-sensitive condition or kidney trouble, or take regular medicine.'),
+('mulethi','Mulethi','मुलेठी','Glycyrrhiza glabra','daily','Root',0,'mulethi.webp','#E2D4B2','#C7A34B','#3F2F08','Liquorice root, naturally sweet, for tea and face packs.','Mulethi is liquorice root, the sweet stick many of us chewed as children. Ground fine, it sweetens tea without sugar. It is also used in simple face packs.','Add a quarter teaspoon to two cups of tea or hot water. For a face pack, mix one teaspoon with rose water, leave it for ten minutes and rinse.','Use small amounts, and not every day. Do not take it if you are pregnant, or have high blood pressure, low potassium, or heart, kidney or liver disease. Ask a doctor first if you take regular medicine.'),
+('cinnamon','Cinnamon','दालचीनी','Cinnamomum cassia','daily','Bark',0,'cinnamon.webp','#E2C9B2','#A8561F','#421C0A','Warm, sweet bark powder for chai, milk and baking.','Cinnamon is the inner bark of a small evergreen tree. It is dried in rolls and ground just before packing. The smell is warm and sweet, and a pinch is enough for a cup.','Add a pinch to chai, coffee or warm milk. In baking and kheer, use a quarter to half a teaspoon for four people.','Keep to small cooking amounts. Ask a doctor before having more if you are pregnant, have liver trouble, or take blood thinners or diabetes medicine.'),
+('beetroot','Beetroot','चुकंदर','Beta vulgaris','daily','Root',0,'beetroot.webp','#EDCBCC','#A2183C','#3F0519','Deep red root powder that turns dough and drinks pink.','Fresh beetroot is sliced, dried and ground to a deep red powder. It tastes mild, sweet and a little earthy. Use it to colour rotis, raita, smoothies and icing without food colouring.','Knead one and a half tablespoons into two cups of flour for pink rotis. For drinks, stir half a teaspoon into buttermilk or a smoothie.','It pulls in water, so keep the pouch closed and use a dry spoon. Ask a doctor before using it daily if you get kidney stones, or take medicine for blood pressure or diabetes.'),
+('methi','Methi','मेथी दाना','Trigonella foenum-graecum','daily','Seed',0,'methi.webp','#E3D8B3','#BF9A3C','#403204','Roasted fenugreek seed powder for thepla, dal and hair packs.','Methi seeds are roasted lightly and ground to a golden powder. The taste is nutty and bitter, so a little goes a long way. It works in the kitchen and in hair packs.','Add half a teaspoon to dal, sambar or thepla dough. For hair, soak two tablespoons in curd for an hour, apply for 20 minutes and rinse.','Keep to normal cooking amounts if you are pregnant. Ask a doctor first if you take diabetes medicine or blood thinners. Avoid it if you are allergic to peanuts or chickpeas.'),
+('bhringraj','Bhringraj','भृंगराज','Eclipta prostrata','hair','Leaf',0,'bhringraj.webp','#D3D4C7','#6B6A33','#1D2812','The classic leaf for home-made hair oil.','Bhringraj is a small plant with white, daisy-like flowers that grows in wet fields. The leaves are dried and ground to an olive-green powder. For generations it has been warmed in oil and massaged into the hair.','Warm three tablespoons in a cup of coconut oil on a very low flame for five minutes. Cool, strain and massage it into your scalp.','For outside use only. Test the oil on your inner arm first. Heat oil on a very low flame, and keep children away from it.'),
+('indigo','Indigo','नील','Indigofera tinctoria','hair','Leaf',0,'indigo.webp','#C9D6D9','#44706E','#12282E','Green leaf powder that turns blue, for dark shades after henna.','Indigo is the leaf behind blue denim. The powder is green and turns blue when it is mixed with water. Used after henna, it takes hair to a deep brown or black, with no ammonia.','Colour with henna first. The next day, mix indigo with warm water, wait ten minutes, apply it at once and rinse after an hour.','For outside use only. Test it on your inner arm and on a hidden strand two days before. Keep it out of your eyes, wear gloves, and use the paste as soon as it is ready.'),
+('henna','Henna','मेहंदी','Lawsonia inermis','hair','Leaf',0,'henna.webp','#D8D6B5','#8E8A35','#2C330B','Fine mehndi leaf powder for a warm red-brown.','This is plain henna leaf, sieved extra fine for hair. Mixed with warm tea and rested for two hours, it colours hair a warm red-brown. There is no PPD, ammonia or metal salt in it.','Mix eight tablespoons with warm black tea to a thick paste. Rest it for two hours, apply with gloves, and rinse after one to two hours.','For outside use only. Never use it if you or your family have G6PD deficiency, and never on babies. Test it on your inner arm two days before, and wear gloves.'),
+('brahmi','Brahmi','ब्राह्मी','Bacopa monnieri','hair','Leaf',0,'brahmi.webp','#CCDAC7','#6F8F4B','#12301B','Soft green leaf powder for a cooling head massage.','Brahmi is a small creeping plant with thick little leaves that grows beside water. The leaves are dried and ground to a soft green powder. It is best known in hair oil for a slow evening head massage.','Warm two tablespoons in a cup of coconut or sesame oil on a very low flame for five minutes. Cool it, strain it and massage it in.','For outside use only. Test the oil on your inner arm first. Heat oil on a very low flame, and keep children away from it.'),
+('manjistha','Manjistha','मंजिष्ठा','Rubia cordifolia','skin','Root',0,'manjistha.webp','#E4C8B8','#A8452A','#43120A','Brick-red root powder for face packs.','Manjistha is a climbing plant with thin red roots that were once used to dye cloth. Dried and ground, they make a brick-red powder. In skin care it is mixed into simple face packs, a teaspoon at a time.','Mix one teaspoon with two tablespoons of curd or gram flour paste. Leave a thin layer on for ten minutes, then rinse.','For outside use only. Test it on your inner arm a day before. It can tint fair skin for a few hours, and it stains cloth. Do not use it if you are pregnant.'),
+('multani-mitti','Multani mitti','मुल्तानी मिट्टी','Fuller’s earth','skin','Clay',0,'multani-mitti.webp','#E6D5BE','#C0A070','#43300F','Soft natural clay for oily skin and summer face packs.','Multani mitti is the one thing here that never grew. It is a soft natural clay, dried, crushed and sieved very fine. It soaks up oil, which makes it the classic face pack for hot, sticky months.','Mix two tablespoons with rose water to a smooth paste. Leave a thin layer on for ten minutes, and rinse before it dries fully.','For outside use only. Do not eat it. Rinse it before it dries hard, keep it out of your eyes, and try not to breathe in the dust while you mix it.'),
+('orange-peel','Orange peel','संतरे का छिलका','Citrus reticulata','skin','Peel',0,'orange-peel.webp','#EDCBA4','#DE8A20','#4F2502','Bright, fresh-smelling peel powder for face packs.','The peel of ripe oranges is washed, dried and ground to a bright orange powder. It smells like a just-peeled santra. A teaspoon wakes up a plain curd, clay or gram flour pack.','Mix one teaspoon with two tablespoons of curd. Leave it on for ten minutes, massage gently with wet hands and rinse.','For outside use only. Test it on your inner arm first. Use it in the evening, rinse it off well, and keep it away from your eyes and from broken skin.');
 
 -- Longer text for every product page
 UPDATE products SET seo_title = 'Moringa Powder (Sahjan): Uses, Price and Recipes', seo_text = 'Shade-dried moringa leaf powder in 100, 250 and 500 g packs. See how it tastes, how to add it to roti, dal and smoothies, and how to keep it green.', taste = 'Fresh and grassy, like spinach with a light bite', looks = 'Bright leaf green',
@@ -348,10 +361,178 @@ How is it different from ashwagandha?|They are different plants. Ashwagandha is 
 Who should avoid it?|Do not use it if you are pregnant or breastfeeding. Ask a doctor first if you take regular medicine or have an ongoing condition.',
   care = 'Do not use it if you are pregnant or breastfeeding. Ask a doctor first if you take regular medicine or have an ongoing condition.' WHERE slug = 'safed-musli';
 
+UPDATE products SET seo_title = 'Shatavari Powder: Uses, Taste, Price and Safety', seo_text = 'Pale, mild shatavari root powder in 100, 250 and 500 g packs. See how to make it with warm milk, what it tastes like and who should avoid it.', taste = 'Mild, a little sweet, with a faint bitterness', looks = 'Pale cream to beige',
+  story = 'Shatavari grows as a thorny climber in forests and gardens across India. Above the ground it looks like a soft green fern. Below, one plant carries a big bunch of long, juicy white roots. The name is often translated as the one with a hundred roots. It has a long place in Ayurveda, where it is usually taken with milk.
+
+The root has a tough string running through the middle, which has to be pulled out or sieved away. Good powder is pale and even, with no long fibres. It thickens milk slightly. If it smells musty or looks grey, it was not dried fast enough.',
+  uses = 'Warm milk: Simmer half a teaspoon in a cup of milk for three minutes with a little cardamom.
+With dates: Blend half a teaspoon with two soft dates and a cup of milk.
+Ghee and jaggery: Mix half a teaspoon with a little ghee and jaggery, and follow it with warm milk.
+Kheer: Stir half a teaspoon into a pan of rice kheer for the last five minutes.',
+  faq = 'What does shatavari taste like?|Mild and slightly sweet, with a little bitterness at the end. Milk, dates or cardamom hide it easily.
+Is shatavari only for women?|No. It is best known as a herb for women, but Ayurveda uses it for everyone. It is a food supplement, not a treatment.
+Can I take it if I am pregnant or breastfeeding?|Ask your doctor first. It is a traditional choice, but there is not enough good research to call it safe for every mother.
+Who should avoid shatavari?|Anyone allergic to asparagus. Ask a doctor first if you have a hormone-sensitive condition or kidney trouble, or take water tablets or lithium.'
+  WHERE slug = 'shatavari';
+
+UPDATE products SET seo_title = 'Mulethi Powder (Liquorice): Uses, Price and Safety', seo_text = 'Naturally sweet mulethi root powder in 100, 250 and 500 g packs. Learn how to use it in chai and face packs, and who should not take it.', taste = 'Very sweet, woody, a little like aniseed', looks = 'Straw yellow',
+  story = 'Mulethi, also called jeshthamadh or yashtimadhu, is the root of a small plant with purple flowers. The dried sticks are brown outside and yellow inside. Bite one and the taste is sweet at once, then woody, and it stays on the tongue for a long time. Singers and teachers in many homes keep a piece for a dry throat.
+
+The sweetness comes from a natural substance that is many times sweeter than sugar. In large amounts, or taken every day for weeks, the same substance can raise blood pressure and lower potassium. So mulethi is a herb to enjoy in pinches, now and then. Good powder is straw yellow and a little fluffy.',
+  uses = 'Chai: Add a quarter teaspoon to two cups, and use less sugar than usual.
+Kadha: Stir a pinch into ginger and tulsi kadha in place of honey.
+Face pack: Mix one teaspoon with rose water or milk. Leave it on for ten minutes and rinse.
+Warm water: Stir a pinch into a cup of warm water when your throat feels dry.',
+  faq = 'How much mulethi is safe?|Keep to a quarter teaspoon a day, and not for more than a couple of weeks at a time. More is not better with this one.
+Who should not take mulethi?|Do not take it if you are pregnant, have high blood pressure, low potassium, or heart, kidney or liver disease. Ask a doctor first if you take any regular medicine.
+Is it the same as liquorice sweets?|The sweets are made from an extract of this root, or only from flavouring. This is the plain ground root.
+Will mulethi make my skin fairer?|No. We do not sell it for changing skin colour. It is used in face packs because it is gentle and smells pleasant.'
+  WHERE slug = 'mulethi';
+
+UPDATE products SET seo_title = 'Cinnamon Powder (Dalchini): Uses, Price and Tips', seo_text = 'Warm, sweet dalchini powder in 100, 250 and 500 g packs. See how much to use in chai, milk, kheer and baking, and how much is too much.', taste = 'Warm, sweet and woody, with a little heat', looks = 'Reddish brown',
+  story = 'Dalchini goes into garam masala, biryani and chai in almost every Indian kitchen. It is the dried inner bark of a tree. The outer bark is scraped off, and the thin inner layer rolls up into quills as it dries. There are two main kinds. Cassia is thick, strong and the one most Indian shops sell. Ceylon cinnamon is thinner, paler and softer in taste.
+
+This is cassia. It contains a natural substance called coumarin, which can trouble the liver in large daily amounts. Normal cooking amounts are fine for most people. Ground cinnamon loses its smell much faster than whole sticks, so buy a pack you will finish in a few months.',
+  uses = 'Chai and coffee: Add a pinch while the water boils, or dust it on top.
+Warm milk: Stir in a pinch with turmeric, or with a mashed date.
+Fruit: Sprinkle it on sliced apple, banana or baked sweet potato.
+Kheer and baking: A quarter teaspoon is enough for a pan of kheer or a small cake.',
+  faq = 'How much cinnamon can I have in a day?|Keep to about half a teaspoon a day of cassia, and less for children. Large amounts every day are not a good idea.
+Is this Ceylon or cassia cinnamon?|Cassia. It is stronger and redder, and it is the kind most Indian recipes expect.
+Can cinnamon control blood sugar?|Studies have mixed results, and it does not replace medicine. If you take diabetes medicine, ask a doctor before using more than a pinch.
+Why does it not dissolve?|It is ground bark, so it floats or sinks. Mix it with sugar or a little honey first, and it will blend in better.'
+  WHERE slug = 'cinnamon';
+
+UPDATE products SET seo_title = 'Beetroot Powder (Chukandar): Uses and Recipes', seo_text = 'Deep red beetroot powder in 100, 250 and 500 g packs. Make pink rotis, raita and smoothies with no food colouring, and learn to keep the colour bright.', taste = 'Sweet and earthy', looks = 'Deep magenta red',
+  story = 'Everyone knows what a beetroot does to a chopping board. The powder keeps that colour and leaves out the mess. The roots are washed, sliced thin and dried at a low heat until they snap. It takes many kilos of fresh beetroot to make one kilo of powder, because most of the root is water.
+
+Heat and time fade the colour, so add it late and cook it on a medium flame. A little lemon or curd helps it stay bright. The powder is naturally sweet, so it pulls water from the air and can set into lumps. Keep the pouch tightly closed and always use a dry spoon.',
+  uses = 'Pink rotis: Knead one and a half tablespoons into two cups of flour.
+Raita and dips: Whisk half a teaspoon into a bowl of curd with roasted cumin.
+Smoothies: Blend one teaspoon with banana, curd and a few berries.
+Sweets and icing: Use a pinch at a time for a natural pink.',
+  faq = 'Will it stain my teeth or hands?|Hardly. A little colour may stay on your hands, and it washes off with soap.
+Why is my urine pink?|Beetroot does that to some people. It is harmless and passes in a day.
+Is beetroot powder the same as fresh beetroot?|It keeps the colour and most of the taste. It has less water and no crunch, and some vitamins are lost in drying.
+Who should be careful with it?|People who get kidney stones, because beetroot is high in oxalate. Ask a doctor first if you take blood pressure or diabetes medicine.'
+  WHERE slug = 'beetroot';
+
+UPDATE products SET seo_title = 'Methi Powder (Fenugreek): Uses for Food and Hair', seo_text = 'Lightly roasted methi dana powder in 100, 250 and 500 g packs. Use it in thepla, dal and sambar, or mix a simple methi hair pack with curd.', taste = 'Nutty, bitter and a little like maple syrup', looks = 'Golden mustard',
+  story = 'Methi gives Indian cooking two things: the green leaves that go into paratha, and the hard golden seeds that go into tempering, pickle and sambar powder. This is the seed. Raw, it is very bitter. A light roast turns the bitterness down and brings out a warm, nutty smell.
+
+The seed is full of soluble fibre, so the powder swells and turns slippery when it meets water or curd. That is why it thickens gravies, keeps thepla soft, and makes a smooth hair pack. Measure it. Half a teaspoon makes a dal taste deeper. Two teaspoons make it hard to eat.',
+  uses = 'Thepla and paratha: Knead one teaspoon into two cups of flour.
+Dal and sambar: Stir in a quarter teaspoon near the end of cooking.
+Hair pack: Soak two tablespoons in half a cup of curd for an hour. Leave it on for 20 minutes and rinse well.
+Pickle: Add it to mango or lemon pickle masala with mustard and chilli.',
+  faq = 'Why does my dish taste bitter?|There is too much methi, or it burnt. Use half a teaspoon or less, and never let it turn dark brown in the oil.
+Does methi powder wash out of hair?|Yes, but it is sticky. Rinse with plenty of water before it dries, and comb after your hair is dry.
+Why do I smell of maple syrup?|Methi can do that when you eat a lot of it. It is harmless and stops when you eat less.
+Who should be careful with methi?|Keep to normal food amounts if you are pregnant. Ask a doctor first if you take diabetes medicine or blood thinners, or are allergic to peanuts or chickpeas.'
+  WHERE slug = 'methi';
+
+UPDATE products SET seo_title = 'Bhringraj Powder for Hair Oil and Hair Packs', seo_text = 'Shade-dried bhringraj leaf powder in 100, 250 and 500 g packs. Make a simple hair oil with coconut oil, or a hair pack with curd, step by step.', taste = 'Strong, green smell. Not for eating', looks = 'Dull olive green',
+  story = 'Ask an older relative about hair and bhringraj will come up quickly. Its other name, kesharaj, means king of hair. It grows like a weed on the edges of rice fields and ponds, and it flowers almost all year. The juice of the fresh plant turns nearly black in the air, and that is where its old link with dark hair comes from.
+
+The powder is olive green to brownish green, and it smells like wet leaves. It is not a dye and it will not turn grey hair black. What it gives you is a rich, herbal oil for a slow head massage. That is a good habit for dry hair and a tired head, whatever else you believe about it.',
+  uses = 'Hair oil: Warm three tablespoons in a cup of coconut oil for five minutes. Cool it and strain it.
+Hair pack: Mix two tablespoons with curd. Leave it on for 20 minutes and rinse.
+With amla: Use equal parts bhringraj and amla in the oil.
+Before washing: Massage in the oil an hour before a reetha and shikakai wash.',
+  faq = 'Does bhringraj make hair grow faster?|There is no strong proof in people yet. Most of the studies are small or done on animals. We sell it for oiling and packs, not as a cure for hair loss.
+Will it turn grey hair black?|No. It can make oil look dark green, but it is not a hair dye.
+How often should I use the oil?|Once or twice a week is plenty. Wash it out after an hour or two.
+Can I eat or drink it?|This pack is for hair only.'
+  WHERE slug = 'bhringraj';
+
+UPDATE products SET seo_title = 'Indigo Powder for Hair: How to Use It After Henna', seo_text = 'Pure indigo leaf powder in 100, 250 and 500 g packs. Learn the two-step henna and indigo method for brown or black hair, with safety checks.', taste = 'Smells like fresh peas. Not for eating', looks = 'Muted blue-green',
+  story = 'Indigo is one of the oldest dyes in the world, and India gave it its name. The small green leaves hold no blue that you can see. Wet the powder and the colour wakes up: in about ten minutes a blue film forms on the surface. Left longer, it fades again, so indigo paste must be used fresh.
+
+On its own, indigo can leave pale hair looking blue or green. Put henna on first and the two colours add up to brown or black. Real indigo powder is green. If a powder sold as black henna is black and works in minutes, leave it alone. It often contains PPD, a chemical dye that can cause severe burns and allergies.',
+  uses = 'For black: Use henna first. Rinse, then apply indigo the same day or the next, for one to two hours.
+For brown: Mix one part henna paste with one part fresh indigo paste. Leave it on for an hour.
+Roots only: Apply henna and then indigo to the roots every four to six weeks.
+Cloth: Crafters use indigo to dye cotton. That needs a different recipe with a fermented bath.',
+  faq = 'Why is my indigo powder green?|Because it is real. The blue only appears after you add water.
+Can I use indigo without henna?|Only on dark hair. On grey, blonde or bleached hair it can turn blue or green.
+How long does the colour last?|About three to six weeks, and it fades slowly. Do not wash with shampoo for two days after you apply it.
+Is it safe for everyone?|No plant dye is. Test it on your inner arm two days before. Do not use it on broken skin, eyebrows or eyelashes.'
+  WHERE slug = 'indigo';
+
+UPDATE products SET seo_title = 'Henna Powder (Mehndi) for Hair: How to Use It', seo_text = 'Fine, pure mehndi leaf powder in 100, 250 and 500 g packs. See how to mix henna for hair, how long to leave it on and which safety checks to do.', taste = 'Smells like hay. Not for eating', looks = 'Khaki green',
+  story = 'Mehndi is for weddings, Eid, Karva Chauth and Sunday afternoons on the terrace. The colour comes from the leaf of a thorny shrub that grows best in hot, dry places such as Sojat in Rajasthan. The fresh leaf shows no red at all. The dye is released only when the powder is wet and slightly warm, and has time to rest.
+
+Henna coats the hair instead of lightening it. Grey strands turn copper, and dark hair gets a red glow in the sun. Real henna is never black and never works in five minutes. Products sold as black henna often contain PPD, which can cause burns and lifelong allergies. Ours holds one thing: leaf.',
+  uses = 'Hair colour: Mix it with warm tea, rest it for two hours and leave it on for one to two hours.
+For brown: Follow it with indigo, or mix the two pastes.
+Conditioning: Leave a henna and curd paste on for only 20 minutes for shine with a light tint.
+Hand designs: Sieve it twice, and rest the paste with a little sugar and lemon.',
+  faq = 'What colour will I get?|Grey hair turns orange-copper, then deepens over two days. Brown and black hair gets a red glow. Henna cannot make hair lighter.
+Can I use henna over chemical colour?|Test a hidden strand first. This pack is plain leaf, but many boxed hennas have metal salts that react badly with bleach.
+Who must not use henna?|Anyone with G6PD deficiency, because it can damage their red blood cells. Do not use it on babies. Ask a doctor before using it on a child or during pregnancy.
+How do I remove it?|You cannot wash it out. It fades a little over weeks and grows out, so test a strand first.'
+  WHERE slug = 'henna';
+
+UPDATE products SET seo_title = 'Brahmi Powder for Hair Oil and Hair Packs', seo_text = 'Soft green brahmi leaf powder in 100, 250 and 500 g packs. Learn how to make brahmi hair oil at home, mix it with amla and store it well.', taste = 'Bitter, with a fresh green smell. Not for eating', looks = 'Soft green',
+  story = 'Brahmi likes its feet wet. It creeps along the edges of ponds and ditches, with small thick leaves and tiny white flowers. In many parts of India, brahmi oil is what a grandmother reaches for in summer, when your head feels hot and heavy. Half of the benefit is surely the massage itself.
+
+Two plants share this name. In the north, brahmi usually means Bacopa monnieri, the one in this pouch. In the south and in some shops it can mean gotu kola, which has round leaves. A label with the Latin name clears that up. The powder is light and soft green, and it dulls in sunlight.',
+  uses = 'Hair oil: Warm two tablespoons in a cup of coconut or sesame oil for five minutes. Cool and strain.
+With bhringraj: Use one part brahmi and two parts bhringraj for a richer oil.
+Hair pack: Mix two tablespoons with curd and a teaspoon of amla. Rinse after 20 minutes.
+Evening massage: Warm a spoon of the oil in your palms and massage your scalp for ten minutes.',
+  faq = 'Is brahmi the same as gotu kola?|No. This is Bacopa monnieri. Gotu kola is Centella asiatica, which is also sold as brahmi in some places.
+Can I take brahmi for memory?|We sell this pack for hair only. Some people do take brahmi as a supplement, but it can upset the stomach and affect other medicines, so talk to a doctor about that.
+Does the oil smell strong?|It smells green and herbal. Coconut oil softens it, and most of it goes when you wash your hair.
+How long does the oil keep?|About two months in a dry glass bottle, if no water gets in.'
+  WHERE slug = 'brahmi';
+
+UPDATE products SET seo_title = 'Manjistha Powder for Face Packs: How to Use It', seo_text = 'Brick-red manjistha root powder in 100, 250 and 500 g packs. Mix a simple face pack with curd or rose water, and learn how to avoid a red tint.', taste = 'Earthy, slightly sweet smell. Not for eating', looks = 'Brick red',
+  story = 'Long before factory dyes, manjistha gave Indian cottons their reds and pinks. It climbs over hedges in the hills, with rough, heart-shaped leaves. The part that matters is underground: long thin roots that are red all the way through. In Ayurveda it is one of the best-known herbs for the skin.
+
+Because it is a dye plant, it can leave a light pink tint on very fair skin and a stronger one on towels. It washes off in a day. A little is enough, and it works best mixed into something soft, such as curd, clay or gram flour. Good powder is a dull brick red. A bright, almost pink powder may have added colour.',
+  uses = 'Curd pack: Mix one teaspoon with two tablespoons of curd. Leave it on for ten minutes and rinse.
+With clay: Add half a teaspoon to a multani mitti pack for a soft, warm colour.
+Ubtan: Add half a teaspoon to gram flour, rose powder and milk.
+Natural colour: Soap makers use a pinch for a soft pink.',
+  faq = 'Will it stain my face?|It can leave a light tint for a few hours on fair skin. Use one teaspoon or less, and wipe your face with a little milk before you rinse.
+Will it make my skin fairer?|No. We do not sell anything for that. It is a simple, pleasant face pack.
+Can I drink it?|This pack is for skin only. Do not swallow it, and do not use it if you are pregnant.
+How often can I use it?|Once a week is enough. Stop if your skin burns, itches or turns red.'
+  WHERE slug = 'manjistha';
+
+UPDATE products SET seo_title = 'Multani Mitti Powder for Face Packs and Hair', seo_text = 'Finely sieved multani mitti clay in 100, 250 and 500 g packs. Easy face packs for oily and dry skin, how long to leave it on and what to avoid.', taste = 'Smells like the first rain. Not for eating', looks = 'Sandy tan',
+  story = 'The name means clay from Multan, a city that traders passed through with it for centuries. In English it is called fuller’s earth, because fullers used it to pull the grease out of raw wool. It does the same quiet job on skin. It soaks up oil and sweat, and rinses away with them.
+
+The same strength is its weakness. Left until it cracks, it pulls too much water out of your skin and leaves it tight and flaky. Ten minutes is plenty. Our clay is sieved three times, because sand in a face pack scratches. Mix it in a glass or ceramic bowl, and add the liquid slowly to avoid lumps.',
+  uses = 'Oily skin: Mix two tablespoons with rose water. Rinse after ten minutes.
+Dry skin: Use milk in place of rose water, and add a teaspoon of honey.
+With orange peel: Add one teaspoon of orange peel powder for a fresh smell.
+Oily scalp: Mix four tablespoons with curd. Apply to the scalp for ten minutes and rinse very well.',
+  faq = 'Is multani mitti a herb?|No. It is a clay, and the only thing in this shop that is not from a plant. So many people look for it that we made room.
+How often can I use it?|Once a week for oily skin, and every two weeks for normal skin. Skip it if your skin is very dry or broken.
+Should I wait until it cracks?|No. Rinse it while it is still slightly damp. Cracks mean it has started to dry out your skin.
+Can I eat it?|No. Clay can hold heavy metals and block the stomach. If you crave clay or chalk, see a doctor, because it can be a sign of low iron.'
+  WHERE slug = 'multani-mitti';
+
+UPDATE products SET seo_title = 'Orange Peel Powder for Face Packs and Scrubs', seo_text = 'Sun-bright orange peel powder in 100, 250 and 500 g packs. Mix easy face packs with curd or multani mitti, and learn why evening is the best time.', taste = 'Strong orange smell, bitter. Not for eating', looks = 'Bright orange',
+  story = 'Winter in an Indian home means santras on the terrace and a pile of peels drying in the sun. Most of us were told to keep them for face packs. Making the powder is simple, but it takes days of dry weather and a strong grinder. This pouch saves you the wait.
+
+The peel holds the oils that give an orange its smell. They also make it stronger than most face-pack powders. Too much can sting, and citrus oils can make skin react to sunlight. So use a teaspoon, not a tablespoon, and keep it for the evening. The colour should be a warm orange. A brown powder has been dried too hot.',
+  uses = 'Curd pack: Mix one teaspoon with two tablespoons of curd. Rinse after ten minutes.
+Clay pack: Add one teaspoon to two tablespoons of multani mitti and some rose water.
+Ubtan: Stir one teaspoon into gram flour and milk, and rub it off gently.
+Bath: Tie two tablespoons in a muslin cloth and hang it under the tap.',
+  faq = 'Can I use it every day?|No. Once a week is enough, because it is a little acidic and grainy.
+Why should I use it in the evening?|Citrus oils can make skin more sensitive to sunlight. Rinse it off well, and use sunscreen the next day.
+Will it sting?|It can on dry, shaved or broken skin. Use less, mix it with more curd, and rinse it off if it burns.
+Can I bake with it?|This pack is ground for the skin, not for food. For baking, grate the peel of a fresh, washed orange.'
+  WHERE slug = 'orange-peel';
+
 -- End of longer text
 
 INSERT INTO product_sizes (product_id, grams, price, stock)
-SELECT id, 100, CASE slug WHEN 'moringa' THEN 210 WHEN 'hibiscus' THEN 180 WHEN 'amla' THEN 199 WHEN 'ashwagandha' THEN 220 WHEN 'triphala' THEN 140 WHEN 'reetha' THEN 130 WHEN 'turmeric' THEN 120 WHEN 'neem' THEN 150 WHEN 'shikakai' THEN 145 WHEN 'rose' THEN 240 WHEN 'tulsi' THEN 165 ELSE 499 END, 40 FROM products;
+SELECT id, 100, CASE slug WHEN 'moringa' THEN 210 WHEN 'hibiscus' THEN 180 WHEN 'amla' THEN 199 WHEN 'ashwagandha' THEN 220 WHEN 'triphala' THEN 140 WHEN 'reetha' THEN 130 WHEN 'turmeric' THEN 120 WHEN 'neem' THEN 150 WHEN 'shikakai' THEN 145 WHEN 'rose' THEN 240 WHEN 'tulsi' THEN 165 WHEN 'shatavari' THEN 260 WHEN 'mulethi' THEN 190 WHEN 'cinnamon' THEN 230 WHEN 'beetroot' THEN 240 WHEN 'methi' THEN 95 WHEN 'bhringraj' THEN 160 WHEN 'indigo' THEN 170 WHEN 'henna' THEN 140 WHEN 'brahmi' THEN 190 WHEN 'manjistha' THEN 250 WHEN 'multani-mitti' THEN 90 WHEN 'orange-peel' THEN 150 ELSE 499 END, 40 FROM products;
 INSERT INTO product_sizes (product_id, grams, price, stock)
 SELECT product_id, 250, ROUND(price * 2.2 / 5) * 5 - 1, 25 FROM product_sizes WHERE grams = 100;
 INSERT INTO product_sizes (product_id, grams, price, stock)

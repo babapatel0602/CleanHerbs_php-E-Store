@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
 
-export const VERSION = 5; // a higher number gives every visitor fresh demo data
+export const VERSION = 6; // a higher number gives every visitor fresh demo data
 export const coupons = [{ code: 'HERBS10', kind: 'percent', amount: 10, min_total: 300, active: 1 }, { code: 'WASHDAY', kind: 'flat', amount: 50, min_total: 400, active: 1 }, { code: 'RAIN15', kind: 'percent', amount: 15, min_total: 600, active: 0 }];
 const stock = { 1: [31, 12, 3], 2: [5, 18, 4], 3: [27, 16, 9], 4: [22, 11, 8], 5: [34, 14, 7], 6: [19, 2, 10], 7: [41, 20, 12], 8: [16, 9, 6], 9: [24, 13, 11], 10: [14, 1, 0], 11: [29, 15, 4], 12: [8, 6, 5] }; // packs of 100, 250 and 500 g
 const OUT = 'docs/admin/';
