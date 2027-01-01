@@ -46,8 +46,12 @@ const convert = (html) => html
   .replaceAll(BASE, PUBLIC).replace(/(og:url" content=")[^"]*/, '$1' + PUBLIC)
   .replace(/<input type="hidden" name="csrf"[^>]*>/g, '').replace(/<meta name="csrf"[^>]*>\n?/, '')
   .replace(/(href|data-url|action(?=="shop))="([\w-]+\.php[^"]*)"/g, (_, attribute, link) => `${attribute}="${nameOf(link)}"`)
-  .replace('<script src="assets/js/app.js"', data + '\n<script src="assets/js/app.js"');
-for (const path of pages) writeFileSync(OUT + nameOf(path), convert(await page(path)));
+  .replace('<script src="assets/js/app.js', data + '\n<script src="assets/js/app.js');
+for (const path of pages) {
+  const html = convert(await page(path));
+  if (!html.includes('src="preview.js') || /(href|src)="[^"]*\.php/.test(html)) throw new Error(path + ' would not work without a server');
+  writeFileSync(OUT + nameOf(path), html);
+}
 
 const shots = ['checkout', 'order', 'admin', 'admin-product'].filter((name) => existsSync(`tools/shots/${name}.webp`));
 const captions = { checkout: 'Checkout, with cash on delivery', order: 'Order page with live status', admin: 'Admin overview with sales and low stock', 'admin-product': 'Editing a product in the admin area' };
