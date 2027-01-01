@@ -86,6 +86,17 @@ require __DIR__ . '/includes/header.php';
   </div>
 </article>
 
+<?php if ($made = making($p)): ?>
+<section class="mix making" aria-labelledby="made" <?= mix_attributes('make', [array_diff_key($made, ['steps' => 1]) + ['powder' => $p['color_pigment'], 'ink' => $p['color_ink'], 'field' => $p['color_field']]]) ?>>
+  <div class="mix-stage"><button type="button" class="mix-view" data-steps="short">Show short list</button></div>
+  <div class="mix-words">
+    <h2 id="made">From plant to powder</h2>
+    <button type="button" class="mix-view" data-steps="full" hidden>Show it in 3D</button>
+    <ol class="mix-steps"><?php foreach ($made['steps'] as $step): ?><li><p><?= e($step) ?></p></li><?php endforeach ?></ol>
+  </div>
+</section>
+<?php endif ?>
+
 <section class="use<?= ($close = 'assets/img/close/' . $p['slug'] . '.webp') && is_file(__DIR__ . '/' . $close) ? '' : ' bare' ?>">
   <?php if (is_file(__DIR__ . '/' . $close)): ?><img src="<?= e($close) ?>" alt="Close view of <?= e(mb_strtolower($p['name'])) ?> powder" width="1344" height="756" loading="lazy"><?php endif ?>
   <div><h2>How to use it</h2><p><?= e($p['how_to_use']) ?></p>

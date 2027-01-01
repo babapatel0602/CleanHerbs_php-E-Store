@@ -24,13 +24,13 @@ require __DIR__ . '/includes/header.php';
     <nav class="crumbs" aria-label="You are here"><a href="index.php">Home</a><a href="recipes.php">Recipes</a></nav>
     <p class="pd-hindi" lang="hi"><?= e($r['hindi']) ?></p>
     <h1 class="recipe-title"><?= e($r['name']) ?></h1>
-    <p class="pd-latin"><?= (int) $r['minutes'] ?> minutes, <?= e($r['makes']) ?></p>
+    <p class="pd-latin"><?= time_label($r['minutes']) ?>, <?= e($r['makes']) ?></p>
     <p class="pd-text"><?= e($r['text']) ?></p>
     <p class="recipe-more"><?= e($r['more']) ?></p>
     <h2 class="small">You need</h2>
     <ul class="ingredients"><?php foreach ($r['need'] as $need): ?><li><label><input type="checkbox"><span><?= e($need) ?></span></label></li><?php endforeach ?></ul>
     <?php if ($used): ?>
-    <form method="post" action="api/cart.php" data-cart><?= csrf_field() ?><input type="hidden" name="do" value="bundle"><input type="hidden" name="set" value="<?= e($slug) ?>"><button class="button"><?= count($used) > 1 ? 'Add both herbs' : 'Add ' . e(mb_strtolower($used[0]['name'])) ?>, <?= money($price) ?></button></form>
+    <form method="post" action="api/cart.php" data-cart><?= csrf_field() ?><input type="hidden" name="do" value="bundle"><input type="hidden" name="set" value="<?= e($slug) ?>"><button class="button"><?= count($used) > 1 ? 'Add ' . (count($used) > 2 ? 'all ' . count($used) : 'both') . ' herbs' : 'Add ' . e(mb_strtolower($used[0]['name'])) ?>, <?= money($price) ?></button></form>
     <p style="margin-top:1rem">About the <?= count($used) > 1 ? 'herbs' : 'herb' ?>: <?php foreach ($used as $i => $p): ?><?= $i ? ', ' : '' ?><a href="product.php?herb=<?= e($p['slug']) ?>"><?= e($p['name']) ?></a><?php endforeach ?></p>
     <?php endif ?>
   </div>

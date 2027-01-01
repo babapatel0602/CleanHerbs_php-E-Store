@@ -30,6 +30,9 @@ const SETS = [
     'wash-day' => ['name' => 'Wash day', 'text' => 'Reetha for lather, shikakai to clean, amla to finish. Soak all three overnight and strain.', 'herbs' => ['reetha', 'shikakai', 'amla']],
     'ubtan' => ['name' => 'Sunday ubtan', 'text' => 'Turmeric, rose and neem, mixed with gram flour and milk. Ten minutes, then rinse.', 'herbs' => ['turmeric', 'rose', 'neem']],
     'morning' => ['name' => 'Morning glass', 'text' => 'Moringa in your smoothie, tulsi in your tea. A small habit that is easy to keep.', 'herbs' => ['moringa', 'tulsi']],
+    'hair-oil' => ['name' => 'Sunday hair oil', 'text' => 'Bhringraj, brahmi and amla, warmed slowly in coconut oil. Strain it, then take your time with the massage.', 'herbs' => ['bhringraj', 'brahmi', 'amla']],
+    'summer-face' => ['name' => 'Summer face pack', 'text' => 'Cool clay, orange peel and rose petals, mixed with rose water. Made for hot, sticky afternoons.', 'herbs' => ['multani-mitti', 'orange-peel', 'rose']],
+    'hair-colour' => ['name' => 'Two-step hair colour', 'text' => 'Henna first for red-brown, indigo after it for a darker shade. Do the patch test two days before.', 'herbs' => ['henna', 'indigo']],
 ];
 
 /* ---------- Safety headers ---------- */
@@ -297,6 +300,20 @@ function colours(array $p): string
 function mix_scene(array $recipe, array $herb): array
 {
     return $recipe['mix'] + ['powder' => $herb['color_pigment'], 'ink' => $herb['color_ink'], 'field' => $herb['color_field']];
+}
+
+/** The story of one herb, from the plant to the powder. Null for a product that has none, such as one added in the admin area. */
+function making(array $p): ?array
+{
+    static $all = null;
+    $all ??= require __DIR__ . '/making.php';
+    return $all[$p['slug']] ?? null;
+}
+
+/** 15 becomes "15 minutes" and 240 becomes "4 hours". */
+function time_label(int $minutes): string
+{
+    return $minutes < 120 ? $minutes . ' minutes' : round($minutes / 60, 1) . ' hours';
 }
 
 function mix_attributes(string $kind, array $scenes): string

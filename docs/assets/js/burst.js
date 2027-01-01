@@ -131,7 +131,7 @@ export async function start(hero, next) {
   const set = (name, ...v) => gl[`uniform${v.length}f`](at(name), ...v);
 
   const sharp = Math.min(devicePixelRatio, small ? 2 : 1.75);
-  let photo = [0, 0, 1], line = 0, T = LENGTH, drift = 0, last = 0, seen = false, going = false, busy = 0, slow = 0, finger = [9, 9], wind = [0, 0], before = null;
+  let poured = 0, photo = [0, 0, 1], line = 0, T = LENGTH, drift = 0, last = 0, seen = false, going = false, busy = 0, slow = 0, finger = [9, 9], wind = [0, 0], before = null;
   const when = new Float32Array(36).fill(-9), trail = new Float32Array(144); let clock = 0, puffed = -9, slot = 0;
   const puff = (x, y, vx, vy) => { when[slot] = puffed = clock; trail.set([x, y, vx, vy], slot * 4); slot = (slot + 1) % 36; };
 
@@ -149,7 +149,9 @@ export async function start(hero, next) {
     if (!seen || (busy -= dt) < 0) { going = false; return; }
     T += dt; clock += dt; drift += dt * Math.min(1, busy / 2); // the last floating grains slow down before they stop
     wind = wind.map((v) => v * Math.exp(-3.2 * dt));
-    set('T', T); set('drift', drift); set('fall', Math.min(1, Math.max(0, scrollY / hero.offsetHeight * 1.25))); set('finger', ...finger); set('wind', ...wind);
+    const pour = Math.min(1, Math.max(0, scrollY / hero.offsetHeight * 1.1)); poured += Math.max(-.55 * dt, Math.min(.55 * dt, pour - poured)); // at most half of it in a second, however fast you scroll
+    if (poured !== pour) busy = Math.max(busy, .5);
+    set('T', T); set('drift', drift); set('fall', poured); set('finger', ...finger); set('wind', ...wind);
     gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.POINTS, 0, count);
     if (clock - puffed < 2.3) { set('trailing', 1); set('now', clock); gl.uniform1fv(at('when'), when); gl.uniform4fv(at('trail'), trail); gl.drawArrays(gl.POINTS, 0, Math.min(count, small ? 4000 : 9000)); set('trailing', 0); }
     if (lag > 24 && T > .3) { if (++slow > 10) { slow = 0; count = Math.max(2500, Math.round(count * .75)); } } else slow = Math.max(0, slow - .5); // a slow device gets fewer grains
@@ -167,7 +169,7 @@ export async function start(hero, next) {
   }
 
   home.append(canvas); pop(.2);
-  if (scrollY > hero.offsetHeight * .3) T = LENGTH; // they have already scrolled past it
+  if (scrollY > hero.offsetHeight * .3) { T = LENGTH; poured = Math.min(1, scrollY / hero.offsetHeight * 1.1); } // they have already scrolled past it
   new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; if (seen) wake(Math.max(6, busy)); }).observe(canvas);
   new ResizeObserver(() => { measure(); wake(2); }).observe(hero);
   addEventListener('scroll', () => wake(3), { passive: true });

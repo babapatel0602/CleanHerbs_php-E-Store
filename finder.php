@@ -11,6 +11,9 @@ $suits = [
     'ashwagandha' => ['daily', 'drink', 'quick'], 'triphala' => ['daily', 'drink', 'quick', 'long'], 'reetha' => ['hair', 'wash', 'some', 'long'],
     'turmeric' => ['skin', 'daily', 'mask', 'cook', 'some', 'quick'], 'neem' => ['skin', 'mask', 'some'], 'shikakai' => ['hair', 'wash', 'quick', 'long'],
     'rose' => ['skin', 'mask', 'cook', 'quick', 'some'], 'tulsi' => ['daily', 'drink', 'some'], 'safed-musli' => ['daily', 'drink', 'quick'],
+    'shatavari' => ['daily', 'drink', 'quick'], 'mulethi' => ['daily', 'skin', 'drink', 'mask', 'quick', 'some'], 'cinnamon' => ['daily', 'cook', 'drink', 'quick'], 'beetroot' => ['daily', 'cook', 'quick'],
+    'methi' => ['daily', 'hair', 'cook', 'mask', 'some', 'long'], 'bhringraj' => ['hair', 'mask', 'some'], 'indigo' => ['hair', 'mask', 'some'], 'henna' => ['hair', 'mask', 'long'], 'brahmi' => ['hair', 'mask', 'some'],
+    'manjistha' => ['skin', 'mask', 'some'], 'multani-mitti' => ['skin', 'mask', 'quick', 'some'], 'orange-peel' => ['skin', 'mask', 'quick'],
 ];
 $picked = [];
 foreach ($questions as $key => [, , $options]) if (isset($options[asked($key)])) $picked[$key] = asked($key);

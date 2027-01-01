@@ -46,8 +46,16 @@ require __DIR__ . '/includes/header.php';
   <?php foreach ($featured as $p) require __DIR__ . '/includes/product-card.php' ?>
 </section>
 
+<?php $newest = array_filter($all, fn($p) => $p['id'] > 12) // the herbs that joined the first twelve ?>
+<?php if ($newest): ?>
+<section class="card-head"><h2>New in the shop</h2><p>Chosen from what people in India search for most.</p><a class="link" href="shop.php">See all <?= count($all) ?></a></section>
+<section class="colour-card four" aria-label="New herbs">
+  <?php foreach ($newest as $p) require __DIR__ . '/includes/product-card.php' ?>
+</section>
+<?php endif ?>
+
 <section class="topic three">
-  <div><h2>One herb in each pouch</h2><p>Most packs hold a single herb and nothing else. No colour, no perfume, no filler. Triphala is the one exception, because it is a mix of three fruits by definition.</p></div>
+  <div><h2>One herb in each pouch</h2><p>Most packs hold a single herb and nothing else. No colour, no perfume, no filler. Triphala is a mix of three fruits by definition, and multani mitti is a natural clay.</p></div>
   <div><h2>Colour tells you a lot</h2><p>A leaf dried well stays green. A petal dried well stays pink. That is why every page here shows the real shade of the powder, so you know what to expect when you open the pouch.</p></div>
   <div><h2>Clear advice, including the cautions</h2><p>Each herb has its own page with exact amounts, simple recipes and honest notes on who should avoid it. Natural does not always mean suitable for everyone.</p></div>
 </section>
@@ -90,7 +98,7 @@ require __DIR__ . '/includes/header.php';
   <div class="mix-stage"></div>
   <div class="mix-words">
     <h2 id="drinks">One spoon, one glass</h2>
-    <ul class="mix-steps" role="list"><?php foreach ($drinks as $slug => $r): ?><li><div><span lang="hi"><?= e($r['hindi']) ?></span><h3><a href="recipe.php?make=<?= e($slug) ?>"><?= e($r['name']) ?></a></h3><p><?= e($r['text']) ?></p><small><?= (int) $r['minutes'] ?> minutes, <?= e($r['makes']) ?></small></div></li><?php endforeach ?></ul>
+    <ul class="mix-steps" role="list"><?php foreach ($drinks as $slug => $r): ?><li><div><span lang="hi"><?= e($r['hindi']) ?></span><h3><a href="recipe.php?make=<?= e($slug) ?>"><?= e($r['name']) ?></a></h3><p><?= e($r['text']) ?></p><small><?= time_label($r['minutes']) ?>, <?= e($r['makes']) ?></small></div></li><?php endforeach ?></ul>
     <p class="mix-end"><a class="button" href="recipes.php">See all recipes</a></p>
   </div>
 </section>

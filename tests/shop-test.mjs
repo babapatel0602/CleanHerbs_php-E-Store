@@ -63,7 +63,7 @@ test('search works in English and Hindi, and ignores tricks', async () => {
 });
 test('filter and sort', async () => {
   const names = (await stranger.open('shop.php?need=hair&sort=low')).text.match(/chip-name">[^<]+/g).map((t) => t.slice(11));
-  assert.deepEqual(names, ['Reetha', 'Shikakai', 'Hibiscus', 'Amla']);
+  assert.deepEqual(names, ['Reetha', 'Henna', 'Shikakai', 'Bhringraj', 'Indigo', 'Hibiscus', 'Brahmi', 'Amla']);
 });
 test('strange addresses never show an error', async () => {
   for (const page of ['shop.php?need[]=1&sort[]=1&q[]=1', 'product.php?herb[]=1', 'order.php?number[]=1', 'finder.php?for[]=1', 'api/search.php?q[]=1']) assert.ok((await stranger.open(page)).code < 500, page);
@@ -186,7 +186,7 @@ test('Google gets the right facts, and private pages stay out of search', async 
   assert.ok(!('aggregateRating' in product), 'no reviews, so no stars');
   assert.ok(text.includes(`rel="canonical" href="${new URL('product.php?herb=amla', BASE)}"`));
   const map = (await stranger.open('sitemap.php')).text;
-  assert.ok(map.match(/product\.php/g).length >= 12 && !map.includes('checkout'));
+  assert.ok(map.match(/product\.php/g).length >= 24 && !map.includes('checkout'));
   for (const page of ['login.php', 'cart.php', 'product.php?herb=zzz']) assert.match((await stranger.open(page)).text, /content="noindex"/, page);
 });
 
@@ -224,22 +224,41 @@ test('every herb page shows how much powder each pack holds', async () => {
 test('the 3D mixing scene has everything it needs, and the steps are still normal text', async () => {
   const read = (html) => { const at = html.match(/data-mix="([^"]+)" data-kind="(\w+)" data-scenes="([^"]+)"/); return { file: at[1], kind: at[2], scenes: JSON.parse(at[3].replaceAll('&quot;', '"')), steps: [...html.match(/class="mix-steps"[\s\S]*?<\/[ou]l>/)[0].matchAll(/<li>/g)].length }; };
   const code = (await stranger.open('assets/js/mix.js')).text;
-  const pages = ['index.php', ...['golden-milk', 'hibiscus-iced-tea', 'moringa-roti', 'rose-lassi', 'tulsi-kadha', 'hibiscus-hair-mask'].map((r) => 'recipe.php?make=' + r)];
+  const all = async (page, what) => [...new Set([...(await stranger.open(page)).text.matchAll(what)].map((m) => m[0]))];
+  const recipes = await all('recipes.php', /recipe\.php\?make=[\w-]+/g), herbs = (await all('shop.php', /product\.php\?herb=[\w-]+/g)).filter((herb) => !herb.includes('=test-')), pages = ['index.php', ...recipes, ...herbs];
+  assert.equal(recipes.length, 14); assert.equal(herbs.length, 24);
   for (const page of pages) {
     const html = (await stranger.open(page)).text, mix = read(html);
     assert.equal((await stranger.open(mix.file)).code, 200);
-    assert.ok(code.includes(`\n  ${mix.kind}: [[0, `), page + ' has no story');
+    assert.ok(code.includes(`\n  ${mix.kind}: [`) && code.includes(` ${mix.kind}: '`), page + ' has no story');
     assert.equal(mix.steps, 4, page);
     assert.equal((html.match(/data-steps="(short|full)"/g) ?? []).length, page === 'index.php' ? 0 : 2, page + ' buttons');
     assert.equal(mix.scenes.length, page === 'index.php' ? 4 : 1);
-    for (const scene of mix.scenes) for (const key of ['base', 'done', 'deep', 'powder', 'ink', 'field']) assert.match(scene[key], /^#[0-9a-f]{6}$/i, page + ' ' + key);
+    if (mix.kind === 'make') assert.ok(code.includes(`'${mix.scenes[0].piece}'`) && ['glass', 'bowl'].includes(mix.scenes[0].use), page + ' does not know what to draw');
+    for (const scene of mix.scenes) for (const key of ['base', 'done', 'deep', 'powder', 'ink', 'field', ...(mix.kind === 'make' ? ['fresh', 'dried'] : [])]) assert.match(scene[key], /^#[0-9a-f]{6}$/i, page + ' ' + key);
   }
+  assert.ok(!(await stranger.open('product.php?herb=' + (await stranger.open('shop.php')).text.match(/data-slug="(test-[\w-]+)"/)[1])).text.includes('data-mix'), 'a herb added by the admin has no story, and its page still works');
   assert.ok(!/https?:\/\/|eval\(|new Function/.test(code), 'the scene must not load or run anything from outside');
+});
+
+test('a scene never plays faster than half a step a second, however hard you scroll', async () => {
+  const code = (await stranger.open('assets/js/mix.js')).text, paces = [...code.match(/const PACE = \{([^}]+)\}, NORMAL = ([\d.]+)/).slice(1).join(' ').matchAll(/\.\d+/g)].map(Number);
+  assert.ok(paces.length === 4 && paces.every((pace) => pace <= .5), paces.join(' '));
+});
+
+test('every herb has its pictures, a story, cautions and a place in the finder', async () => {
+  const herbs = [...new Set([...(await stranger.open('shop.php')).text.matchAll(/data-slug="([\w-]+)"/g)].map((m) => m[1]))].filter((herb) => !herb.startsWith('test-')), finder = (await stranger.open('finder.php')).text;
+  for (const herb of herbs) {
+    const { text } = await stranger.open('product.php?herb=' + herb);
+    for (const part of ['From plant to powder', 'At a glance', 'Ways to use it', 'Questions about', 'Good to know']) assert.ok(text.includes(part), herb + ' ' + part);
+    for (const file of [`products/${herb}.webp`, `products/${herb}-512.webp`, `products/${herb}-768.webp`, `close/${herb}.webp`, `share/${herb}.jpg`]) assert.equal((await fetch(BASE + 'assets/img/' + file, { method: 'HEAD' })).status, 200, file);
+  }
+  assert.ok([...finder.matchAll(/data-fits="([^"]+)"/g)].filter((m) => m[1].includes(' ')).length === herbs.length, 'every herb needs more than one answer');
 });
 
 test('every recipe opens, uses real herbs and can fill the cart', async () => {
   const list = [...new Set([...(await stranger.open('recipes.php')).text.matchAll(/recipe\.php\?make=([\w-]+)/g)].map((m) => m[1]))];
-  assert.equal(list.length, 6);
+  assert.equal(list.length, 14);
   for (const recipe of list) {
     const { code, text } = await stranger.open('recipe.php?make=' + recipe);
     assert.equal(code, 200);
