@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/includes/functions.php';
+require __DIR__ . '/includes/delivery.php';
 $p = products('p.slug = ?', [asked('herb')])[0] ?? null;
 if (!$p) { http_response_code(404); require __DIR__ . '/404.php'; exit; }
 $id = (int) $p['id'];
@@ -73,6 +74,8 @@ require __DIR__ . '/includes/header.php';
       </div>
     </form>
     <?php else: ?><p class="pd-stock">Sold out for now. Save it to your wishlist and check back soon.</p><?php endif ?>
+    <?php $arrival = delivery_to($_SESSION['pin'] ?? '', time()) ?>
+    <form method="post" action="api/pincode.php" data-pin class="pin" id="delivery"><?= csrf_field() ?><input type="hidden" name="herb" value="<?= e($p['slug']) ?>"><label for="pin">When does it reach you?</label><div><input id="pin" name="pin" value="<?= e($_SESSION['pin'] ?? '') ?>" placeholder="PIN code" inputmode="numeric" maxlength="6" autocomplete="postal-code" required><button class="button outline">Check</button></div><p class="pin-answer" aria-live="polite"><?= is_array($arrival) ? e(delivery_words($arrival)) : '' ?></p></form>
     <form method="post" action="api/wishlist.php" data-wish><?= csrf_field() ?><input type="hidden" name="product" value="<?= $id ?>"><button class="heart" aria-pressed="<?= $saved ? 'true' : 'false' ?>"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg><span><?= $saved ? 'Saved' : 'Save to wishlist' ?></span></button></form>
 
     <div class="pd-more">

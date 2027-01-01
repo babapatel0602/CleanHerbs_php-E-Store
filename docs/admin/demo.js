@@ -14,8 +14,9 @@ const EMPTY = { name: '', hindi: '', latin: '', part: '', need: 'daily', short_t
 export const e = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[c]);
 export const lines = (text) => e(text).replace(/\r?\n/g, '<br />\n');
 export const money = (amount) => { const n = Math.round(amount * 100) / 100, [whole, paise] = Math.abs(n).toFixed(2).split('.'); return (n < 0 ? '-' : '') + '₹' + (whole.length > 3 ? whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + whole.slice(-3) : whole) + (paise === '00' ? '' : '.' + paise); };
+const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-export const date = (form, at) => { const d = new Date(at), h = d.getHours(); return form.replace(/[jMFYgia]/g, (c) => ({ j: d.getDate(), M: MONTHS[d.getMonth()].slice(0, 3), F: MONTHS[d.getMonth()], Y: d.getFullYear(), g: h % 12 || 12, i: String(d.getMinutes()).padStart(2, '0'), a: h < 12 ? 'am' : 'pm' })[c]); };
+export const date = (form, at) => { const d = new Date(at), h = d.getHours(); return form.replace(/[ljMFYgia]/g, (c) => ({ l: WEEK[d.getDay()], j: d.getDate(), M: MONTHS[d.getMonth()].slice(0, 3), F: MONTHS[d.getMonth()], Y: d.getFullYear(), g: h % 12 || 12, i: String(d.getMinutes()).padStart(2, '0'), a: h < 12 ? 'am' : 'pm' })[c]); };
 const midnight = (at, back) => { const d = new Date(at); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - back); return d.getTime(); };
 const tag = (status) => `<span class="tag ${status.toLowerCase()}">${status}</span>`;
 const sum = (list, value) => list.reduce((total, item) => total + value(item), 0);
@@ -26,6 +27,27 @@ const newest = (a, b) => b.at - a.at || b.id - a.id;
 const sizesOf = (p) => SIZES.filter((grams) => p.sizes[grams]).map((grams) => ({ grams, ...p.sizes[grams] }));
 const picture = (p) => p.picture ?? (p.image ? '../assets/img/products/' + e(p.image) : '../assets/img/no-image.svg');
 const link = (change) => 'orders.html?' + new URLSearchParams(Object.entries(change).filter(([, value]) => value)).toString();
+
+/* ---------- Delivery dates, the same as in includes/delivery.php ---------- */
+const SHOP_PIN = '411001', SHOP_STATE = 'Maharashtra', PACK_UNTIL = 14;
+const PIN_STATES = Object.fromEntries(Object.entries({ 'Delhi': '11', 'Haryana': '12 13', 'Punjab': '14 15', 'Chandigarh|Punjab': '16', 'Himachal Pradesh': '17', 'Jammu and Kashmir': '18 19', 'Ladakh': '194', 'Uttar Pradesh': '20 21 22 23 25 27 28', 'Uttar Pradesh|Uttarakhand': '24 26', 'Rajasthan': '30 31 32 33 34', 'Gujarat': '36 37 38 39', 'Gujarat|Dadra and Nagar Haveli and Daman and Diu': '396', 'Maharashtra': '40 41 42 43 44', 'Goa': '403', 'Madhya Pradesh': '45 46 47 48', 'Chhattisgarh': '49', 'Telangana': '50', 'Andhra Pradesh': '51 52 53', 'Karnataka': '56 57 58 59', 'Tamil Nadu': '60 61 62 63 64', 'Puducherry|Tamil Nadu': '605', 'Kerala': '67 68 69', 'Lakshadweep': '68255', 'West Bengal': '70 71 72 73 74', 'Sikkim': '737', 'Andaman and Nicobar Islands': '744', 'Odisha': '75 76 77', 'Assam': '78', 'Arunachal Pradesh': '790 791 792', 'Meghalaya': '793 794', 'Manipur': '795', 'Mizoram': '796', 'Nagaland': '797 798', 'Tripura': '799', 'Bihar': '80 84', 'Bihar|Jharkhand': '81 82 85', 'Jharkhand': '83' }).flatMap(([states, codes]) => codes.split(' ').map((code) => [code, states.split('|')])));
+const SLOW_STATES = ['Jammu and Kashmir', 'Ladakh', 'Sikkim', 'Assam', 'Arunachal Pradesh', 'Meghalaya', 'Manipur', 'Mizoram', 'Nagaland', 'Tripura', 'Andaman and Nicobar Islands', 'Lakshadweep'];
+export const pinStates = (pin) => PIN_STATES[pin.slice(0, 5)] ?? PIN_STATES[pin.slice(0, 3)] ?? PIN_STATES[pin.slice(0, 2)] ?? [];
+const dayOff = (d) => d.getDay() === 0 || ['26-1', '15-8', '2-10'].includes(`${d.getDate()}-${d.getMonth() + 1}`);
+const workingDaysLater = (day, count) => { const d = new Date(day); while (count > 0) { d.setDate(d.getDate() + 1); if (!dayOff(d)) count--; } return d.getTime(); };
+
+/** Where and when a parcel arrives. Or a sentence that says what is wrong with the PIN code. */
+export function deliveryTo(pin, now) {
+  if (!/^[1-9]\d{5}$/.test(pin)) return 'Enter a 6-digit PIN code.';
+  if (pin[0] === '9') return 'We cannot deliver to army post offices yet.';
+  const states = pinStates(pin); if (!states.length) return 'We do not know this PIN code. Please check it.';
+  const [least, most] = pin.slice(0, 3) === SHOP_PIN.slice(0, 3) ? [1, 2] : states.includes(SHOP_STATE) ? [2, 3] : states.some((state) => SLOW_STATES.includes(state)) ? [6, 9] : pin[0] === SHOP_PIN[0] ? [3, 4] : [4, 6];
+  let packed = midnight(now, 0); if (new Date(now).getHours() >= PACK_UNTIL || dayOff(new Date(packed))) packed = workingDaysLater(packed, 1);
+  return { states, from: workingDaysLater(packed, least), to: workingDaysLater(packed, most) };
+}
+export const deliveryWords = ({ states, from, to }) => `Arrives in ${states.join(' or ')} between ${date('l j F', from)} and ${date('l j F', to)}. You can pay on delivery.`;
+export const onTheWay = (order) => ['Placed', 'Packed', 'Shipped'].includes(order.status);
+export const isLate = (order, now) => onTheWay(order) && order.expected < midnight(now, 0);
 
 /* ---------- The pages ---------- */
 export function menu(state, page) {
@@ -53,7 +75,7 @@ const pages = {
 <section><h2>Latest orders</h2><div class="scroll"><table><thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Status</th><th class="num">Total</th></tr></thead><tbody>${[...state.orders].sort(newest).slice(0, 6).map((o) => `<tr><td><a href="order.html?id=${o.id}">${o.number}</a></td><td>${e(o.name)}</td><td>${date('j M, g:i a', o.at)}</td><td>${tag(o.status)}</td><td class="num">${money(o.total)}</td></tr>`).join('')}</tbody></table></div></section>`];
   },
 
-  orders(state, query) {
+  orders(state, query, now) {
     const status = STATUSES.includes(query.get('status')) ? query.get('status') : '', q = (query.get('q') ?? '').trim(), find = q.toLowerCase(), per = 30;
     const found = state.orders.filter((o) => (!status || o.status === status) && [o.number, o.name, o.email, o.phone].some((text) => text.toLowerCase().includes(find))).sort(newest);
     const sheet = Math.max(1, Math.min(parseInt(query.get('page')) || 1, Math.max(1, Math.ceil(found.length / per)))), rows = found.slice((sheet - 1) * per, sheet * per);
@@ -61,17 +83,17 @@ const pages = {
     return ['Orders', `<h1>Orders</h1>
 <div class="tools"><nav class="tabs" aria-label="Status">${tab('', 'All')}${STATUSES.map((name) => tab(name, name)).join('')}</nav>
 <form><input type="hidden" name="status" value="${status}"><input type="search" name="q" value="${e(q)}" placeholder="Order, name, email or phone" aria-label="Search orders"></form></div>
-${!rows.length ? '<p class="soft">No orders here.</p>' : `<div class="scroll"><table><thead><tr><th>Order</th><th>Customer</th><th>City</th><th>Date</th><th>Status</th><th class="num">Total</th></tr></thead><tbody>${rows.map((o) => `<tr><td><a href="order.html?id=${o.id}">${o.number}</a></td><td>${e(o.name)}</td><td>${e(o.city)}</td><td>${date('j M Y', o.at)}</td><td>${tag(o.status)}</td><td class="num">${money(o.total)}</td></tr>`).join('')}</tbody></table></div>
+${!rows.length ? '<p class="soft">No orders here.</p>' : `<div class="scroll"><table><thead><tr><th>Order</th><th>Customer</th><th>City</th><th>Date</th><th>Status</th><th class="num">Total</th></tr></thead><tbody>${rows.map((o) => `<tr><td><a href="order.html?id=${o.id}">${o.number}</a></td><td>${e(o.name)}</td><td>${e(o.city)}</td><td>${date('j M Y', o.at)}</td><td>${tag(o.status)}${isLate(o, now) ? ' ' + tag('Late') : ''}</td><td class="num">${money(o.total)}</td></tr>`).join('')}</tbody></table></div>
 <p class="pages">${sheet > 1 ? `<a href="${e(link({ status, q, page: sheet - 1 }))}">Newer</a>` : ''} ${sheet * per < found.length ? `<a href="${e(link({ status, q, page: sheet + 1 }))}">Older</a>` : ''}</p>`}`];
   },
 
-  order(state, query) {
+  order(state, query, now) {
     const o = state.orders.find((x) => x.id === Number(query.get('id'))); if (!o) return null; const back = state.returns.find((r) => r.order === o.id);
-    return ['Order ' + o.number, `<p><a href="orders.html">All orders</a></p><h1>${o.number} ${tag(o.status)}</h1>
+    return ['Order ' + o.number, `<p><a href="orders.html">All orders</a></p><h1>${o.number} ${tag(o.status)}${isLate(o, now) ? ' ' + tag('Late') : ''}</h1>
 <div class="cols wide-left"><section><h2>Packs</h2><table><thead><tr><th>Herb</th><th>Size</th><th>Price</th><th>Packs</th><th class="num">Total</th></tr></thead><tbody>${o.items.map((i) => `<tr><td>${e(i.name)}</td><td>${i.grams} g</td><td>${money(i.price)}</td><td>${i.quantity}</td><td class="num">${money(i.price * i.quantity)}</td></tr>`).join('')}</tbody>
 <tfoot><tr><td colspan="4">Items</td><td class="num">${money(o.subtotal)}</td></tr>${o.discount > 0 ? `<tr><td colspan="4">Discount, ${e(o.coupon)}</td><td class="num">${money(-o.discount)}</td></tr>` : ''}<tr><td colspan="4">Delivery</td><td class="num">${money(o.delivery)}</td></tr><tr><th colspan="4">Total</th><th class="num">${money(o.total)}</th></tr>${o.refunded > 0 ? `<tr><td colspan="4">Refunded</td><td class="num">${money(-o.refunded)}</td></tr>` : ''}</tfoot></table></section>
 <section>${o.status !== 'Cancelled' ? `<h2>Status</h2><form method="post" class="inline"><select name="status" aria-label="Status">${STATUSES.map((name) => `<option${name === o.status ? ' selected' : ''}>${name}</option>`).join('')}</select><button class="button">Save</button></form>` : ''}
-<h2>Deliver to</h2><p>${e(o.name)}<br>${e(o.address)}<br>${e(o.city)}, ${e(o.state)} ${o.pincode}</p><p>${e(o.phone)}<br>${e(o.email)}</p>${o.note ? `<h2>Note</h2><p>${e(o.note)}</p>` : ''}<h2>Payment</h2><p>${o.payment === 'cod' ? 'Cash on delivery' : 'Online payment (demo)'}</p>${o.bill || o.status !== 'Cancelled' ? `<h2>GST bill</h2><p>${o.bill ? `<a href="../bill.html?number=${o.number}">${o.bill}</a>` : 'It is made when you mark the order as packed.'}</p>` : ''}${back ? `<h2>Return</h2><p><a href="returns.html">${money(back.amount)}</a> ${tag(back.status)}</p>` : ''}<p class="soft">Placed ${date('j F Y, g:i a', o.at)}</p></section></div>`];
+<h2>Deliver to</h2><p>${e(o.name)}<br>${e(o.address)}<br>${e(o.city)}, ${e(o.state)} ${o.pincode}</p><p>${e(o.phone)}<br>${e(o.email)}</p>${o.note ? `<h2>Note</h2><p>${e(o.note)}</p>` : ''}<h2>Payment</h2><p>${o.payment === 'cod' ? 'Cash on delivery' : 'Online payment (demo)'}</p>${o.bill || o.status !== 'Cancelled' ? `<h2>GST bill</h2><p>${o.bill ? `<a href="../bill.html?number=${o.number}">${o.bill}</a>` : 'It is made when you mark the order as packed.'}</p>` : ''}${back ? `<h2>Return</h2><p><a href="returns.html">${money(back.amount)}</a> ${tag(back.status)}</p>` : ''}<p class="soft">Placed ${date('j F Y, g:i a', o.at)}. Promised by ${date('j F Y', o.expected)}</p></section></div>`];
   },
 
   returns(state) {
@@ -217,7 +239,7 @@ export function makeOrder(state, person, random, at, more = {}) {
   const subtotal = sum(items, (i) => i.price * i.quantity), fits = state.coupons.filter((c) => c.active && c.min_total <= subtotal), code = random() < .3 ? fits[Math.floor(random() * fits.length)] : null;
   const discount = code ? Math.round((code.kind === 'percent' ? subtotal * code.amount / 100 : Math.min(code.amount, subtotal)) * 100) / 100 : 0, after = subtotal - discount, delivery = after >= 499 ? 0 : 49;
   let number; do number = 'CH' + (1000000 + Math.floor(random() * 8999999)); while (state.orders.some((o) => o.number === number));
-  const order = { id: Math.max(0, ...state.orders.map((o) => o.id)) + 1, number, ...person, note: '', payment: random() < .62 ? 'cod' : 'demo', items, subtotal, discount, delivery, total: after + delivery, coupon: code?.code ?? null, status: 'Placed', at, ...more.order };
+  const order = { id: Math.max(0, ...state.orders.map((o) => o.id)) + 1, number, ...person, note: '', payment: random() < .62 ? 'cod' : 'demo', items, subtotal, discount, delivery, total: after + delivery, coupon: code?.code ?? null, status: 'Placed', at, expected: deliveryTo(person.pincode, at).to, ...more.order };
   state.orders.push(order);
   return order;
 }
@@ -228,6 +250,7 @@ export function fresh(data, now) {
   for (const list of [state.orders, state.reviews, state.messages]) for (const item of list) { item.at = now - item.ago * 6e4; delete item.ago; }
   const ago = (item, key) => { if (item[key + 'Ago'] !== undefined) { item[key + 'At'] = now - item[key + 'Ago'] * 6e4; delete item[key + 'Ago']; } };
   for (const r of state.returns) { r.at = now - r.ago * 6e4; delete r.ago; ago(r, 'answered'); ago(r, 'refunded'); }
+  for (const o of state.orders) o.expected = deliveryTo(o.pincode, o.at).to;
   for (const o of state.orders) if (o.status === 'Delivered') o.deliveredAt = Math.floor((o.at + 4.2 * DAY) / 1000) * 1000;
   const packed = state.orders.filter((o) => ['Packed', 'Shipped', 'Delivered'].includes(o.status)).map((o) => [o, o.at + Math.min(DAY, (now - o.at) / 2)]).sort((a, b) => a[1] - b[1]);
   for (const [order, at] of packed) giveBill(state, order, Math.floor(at / 1000) * 1000);

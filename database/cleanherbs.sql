@@ -87,6 +87,7 @@ CREATE TABLE orders (
   total DECIMAL(10,2) NOT NULL,
   coupon VARCHAR(30) NULL,
   status ENUM('Placed','Packed','Shipped','Delivered','Cancelled') NOT NULL DEFAULT 'Placed',
+  expected_by DATE NULL DEFAULT NULL,
   bill VARCHAR(16) NULL UNIQUE,
   billed_at TIMESTAMP NULL DEFAULT NULL,
   delivered_at TIMESTAMP NULL DEFAULT NULL,

@@ -321,6 +321,13 @@ select { padding: .55rem 2.2rem .55rem 1rem; border: 1.5px solid var(--line); bo
 .stepper.big button { width: 3.1rem; height: 3.1rem; }
 .stepper input { width: 2.4rem; border: 0; background: none; text-align: center; font-weight: 700; appearance: textfield; -moz-appearance: textfield; }
 .stepper input::-webkit-inner-spin-button { display: none; }
+.pin { margin-top: 1.5rem; }
+.pin label { font-weight: 500; }
+.pin div { display: flex; gap: .7rem; margin-top: .4rem; }
+.pin input:not([type=hidden]) { flex: 1 1 8rem; min-width: 0; max-width: 13rem; min-height: 3.25rem; padding: .5rem 1rem; border: 1.5px solid #b9bfae; border-radius: 0; background: #fff; }
+.pin-answer { margin-top: .6rem; max-width: 34rem; }
+.pin-answer:empty { display: none; }
+.pin-answer.bad { color: var(--bad); font-weight: 500; }
 .heart { display: flex; align-items: center; gap: .5rem; margin-top: 1rem; padding: .5rem 0; border: 0; background: none; font-weight: 500; }
 .heart svg { transition: fill .25s, transform .4s var(--ease); }
 .heart:hover svg { transform: scale(1.15); }

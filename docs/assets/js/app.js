@@ -200,6 +200,29 @@ if ($('[data-shop]')) {
   addEventListener('popstate', () => loadShop(location.href, false));
 }
 
+/* ---------- Delivery date for a PIN code ---------- */
+document.addEventListener('submit', async (event) => {
+  const form = event.target.closest('[data-pin]');
+  if (!form) return;
+  event.preventDefault();
+  const answer = $('.pin-answer', form), data = await ask(form.action, new FormData(form)).catch(() => ({ error: 'That did not work. Please try again.' }));
+  answer.textContent = data.error ?? data.text;
+  answer.classList.toggle('bad', Boolean(data.error));
+});
+document.addEventListener('input', async ({ target }) => { // on the checkout page it also fills in the state
+  if (!target.matches('.form [name=pincode]')) return;
+  const note = $('[data-pin-note]'), pin = target.value.replace(/\D/g, ''), { csrf, state } = target.form.elements;
+  if (pin.length !== 6) { note.textContent = ''; return; }
+  const body = new FormData();
+  body.append('csrf', csrf?.value ?? '');
+  body.append('pin', pin);
+  const data = await ask('api/pincode.php', body).catch(() => null);
+  if (!data || target.value.replace(/\D/g, '') !== pin) return; // they typed on while we were asking
+  note.textContent = data.error ?? data.text;
+  note.classList.toggle('bad', Boolean(data.error));
+  if (data.state && !state.value) { state.value = data.state; state.dispatchEvent(new Event('input', { bubbles: true })); }
+});
+
 /* ---------- Product page ---------- */
 const buy = $('.pd-buy');
 if (buy) {

@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/includes/functions.php';
 require __DIR__ . '/includes/returns.php';
+require __DIR__ . '/includes/delivery.php';
 $number = asked('number');
 $order = my_order($number);
 if (!$order) { flash('Enter the order number and email to see that order.', 'bad'); go('track.php'); }
@@ -27,6 +28,7 @@ require __DIR__ . '/includes/header.php';
 <section class="plain">
   <h1><?= isset($_GET['new']) ? 'Thank you, ' . e(strtok($order['name'], ' ')) : 'Order ' . e($number) ?></h1>
   <p>Order <b><?= e($number) ?></b>, placed on <?= date('j F Y', strtotime($order['created_at'])) ?>.<?= isset($_GET['new']) ? ' Keep this number to track it.' : '' ?></p>
+  <?php if ($order['expected_by'] && in_array($order['status'], ['Placed', 'Packed', 'Shipped'], true)): ?><p><?= is_late($order) ? 'Sorry, this is taking longer than we promised. It was expected by' : 'Expected by' ?> <b><?= date('l j F', strtotime($order['expected_by'])) ?></b>.</p><?php endif ?>
   <?php if ($order['status'] === 'Cancelled'): ?><p style="margin:2rem 0"><b>This order was cancelled.</b></p>
   <?php else: ?><ol class="steps"><?php foreach ($steps as $i => $step): ?><li class="<?= $i <= $at ? 'done' : '' ?>"<?= $i === $at ? ' aria-current="step"' : '' ?>><?= $step ?></li><?php endforeach ?></ol><?php endif ?>
   <div class="split">

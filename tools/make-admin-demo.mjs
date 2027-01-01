@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
 
-export const VERSION = 4; // a higher number gives every visitor fresh demo data
+export const VERSION = 5; // a higher number gives every visitor fresh demo data
 export const coupons = [{ code: 'HERBS10', kind: 'percent', amount: 10, min_total: 300, active: 1 }, { code: 'WASHDAY', kind: 'flat', amount: 50, min_total: 400, active: 1 }, { code: 'RAIN15', kind: 'percent', amount: 15, min_total: 600, active: 0 }];
 const stock = { 1: [31, 12, 3], 2: [5, 18, 4], 3: [27, 16, 9], 4: [22, 11, 8], 5: [34, 14, 7], 6: [19, 2, 10], 7: [41, 20, 12], 8: [16, 9, 6], 9: [24, 13, 11], 10: [14, 1, 0], 11: [29, 15, 4], 12: [8, 6, 5] }; // packs of 100, 250 and 500 g
 const OUT = 'docs/admin/';
@@ -33,9 +33,9 @@ export function prepare(base, database) {
 /** Somebody who visits the real shop. */
 function visitor() {
   const jar = {}; let token;
-  return async function open(path, fields) {
+  return async function open(path, fields, extra = {}) {
     const body = fields && new FormData(); if (fields) for (const [key, value] of Object.entries({ csrf: token, ...fields })) body.append(key, value);
-    const reply = await fetch(new URL(path, BASE), { method: fields ? 'POST' : 'GET', body, redirect: 'manual', headers: { cookie: Object.entries(jar).map(([key, value]) => `${key}=${value}`).join('; ') } });
+    const reply = await fetch(new URL(path, BASE), { method: fields ? 'POST' : 'GET', body, redirect: 'manual', headers: { cookie: Object.entries(jar).map(([key, value]) => `${key}=${value}`).join('; '), ...extra } });
     for (const line of reply.headers.getSetCookie()) { const [, key, value] = line.match(/^([^=]+)=([^;]*)/); jar[key] = value; }
     const to = reply.headers.get('location'), html = await reply.text(); token = html.match(/name="csrf" (?:content|value)="(\w+)"/)?.[1] ?? token; open.at = new URL(path, BASE);
     return to ? open(new URL(to, new URL(path, BASE)).href) : html;
@@ -46,7 +46,7 @@ export async function makeDemo(shop) {
 // The browser files, in a folder of their own, so they can be tried here before anything is written
 const trial = mkdtempSync(join(tmpdir(), 'cleanherbs-')); mkdirSync(join(trial, 'admin'));
 writeFileSync(join(trial, 'package.json'), '{ "type": "module" }'); cpSync('tools/admin-demo.js', join(trial, 'admin/demo.js')); cpSync('tools/demo-shop.js', join(trial, 'demo-shop.js'));
-const { act, fresh, makeOrder, render } = await import(pathToFileURL(join(trial, 'admin/demo.js'))), test = await import(pathToFileURL(join(trial, 'demo-shop.js')));
+const { act, deliveryTo, deliveryWords, fresh, makeOrder, render } = await import(pathToFileURL(join(trial, 'admin/demo.js'))), test = await import(pathToFileURL(join(trial, 'demo-shop.js')));
 const open = visitor();
 const plain = (text) => text.replaceAll('&quot;', '"').replaceAll('&#039;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
 await open('about.php');
@@ -98,7 +98,7 @@ const data = { version: VERSION, products, orders: maker.orders, returns, review
 const now = Math.floor(Date.now() / 1000) * 1000, state = fresh(data, now), q = sqlText;
 const time = (at) => new Date(at + 198e5).toISOString().slice(0, 19).replace('T', ' ');
 runSql([
-  ...state.orders.flatMap((o) => [`INSERT INTO orders (id, number, name, email, phone, address, city, state, pincode, note, payment, subtotal, discount, delivery, total, coupon, status, bill, billed_at, delivered_at, refunded, created_at) VALUES (${[o.id, o.number, o.name, o.email, o.phone, o.address, o.city, o.state, o.pincode, o.note, o.payment, o.subtotal, o.discount, o.delivery, o.total, o.coupon, o.status, o.bill ?? null, o.bill ? time(o.billedAt) : null, o.deliveredAt ? time(o.deliveredAt) : null, o.refunded ?? 0, time(o.at)].map(q)});`,
+  ...state.orders.flatMap((o) => [`INSERT INTO orders (id, number, name, email, phone, address, city, state, pincode, note, payment, subtotal, discount, delivery, total, coupon, status, expected_by, bill, billed_at, delivered_at, refunded, created_at) VALUES (${[o.id, o.number, o.name, o.email, o.phone, o.address, o.city, o.state, o.pincode, o.note, o.payment, o.subtotal, o.discount, o.delivery, o.total, o.coupon, o.status, time(o.expected).slice(0, 10), o.bill ?? null, o.bill ? time(o.billedAt) : null, o.deliveredAt ? time(o.deliveredAt) : null, o.refunded ?? 0, time(o.at)].map(q)});`,
     ...o.items.map((i) => `INSERT INTO order_items (order_id, product_id, size_id, name, grams, price, quantity) SELECT ${o.id}, product_id, id, ${q(i.name)}, grams, ${i.price}, ${i.quantity} FROM product_sizes WHERE product_id = ${i.product} AND grams = ${i.grams};`)]),
   ...state.returns.flatMap((r) => [`INSERT INTO order_returns (id, order_id, reason, note, amount, status, answer, created_at, answered_at, refunded_at) VALUES (${[r.id, r.order, r.reason, r.note, r.amount, r.status, r.answer, time(r.at), r.answeredAt ? time(r.answeredAt) : null, r.refundedAt ? time(r.refundedAt) : null].map(q)});`,
     ...r.packs.map((p) => `INSERT INTO return_items (return_id, item_id, quantity) SELECT ${r.id}, id, ${p.quantity} FROM order_items WHERE order_id = ${r.order} ORDER BY id LIMIT 1 OFFSET ${p.item};`)]),
@@ -164,6 +164,12 @@ async function buy(what, details) {
   check(what, real, test.orderPage(state, order, true)); return order;
 }
 await put({ do: 'add', size: sizeOf('hibiscus', 100), quantity: 2 }); await checkout('a small cart, which pays for delivery');
+const near = visitor(); await near('about.php'); // somebody who checks PIN codes first
+for (let pin = 100001; pin < 1e6; pin += 7013) { // a PIN code from every corner of the country, and many that do not exist
+  compared++; const real = await near('api/pincode.php', { pin }, { accept: 'application/json' }).then(JSON.parse), found = deliveryTo(String(pin), Date.now());
+  if ((real.error ?? real.text) !== (typeof found === 'string' ? found : deliveryWords(found))) throw new Error(`PIN code ${pin}\n  real: ${real.error ?? real.text}\n  demo: ${typeof found === 'string' ? found : deliveryWords(found)}`);
+}
+await near('api/pincode.php', { pin: '682001' }); await near('api/cart.php', { do: 'add', size: sizeOf('hibiscus', 100), quantity: 2 }); check('a checkout that knows the PIN code', await near('checkout.php'), test.checkoutPage(state, box.previewCart(), { ...blank, pincode: '682001', state: 'Kerala' }));
 await put({ do: 'coupon', code: 'herbs10' }); await checkout('10 percent off');
 await put({ do: 'bundle', set: 'wash-day' }); await checkout('a set'); await put({ do: 'add', size: sizeOf('reetha', 250), quantity: 9 }); await checkout('more than there is in stock');
 await put({ do: 'coupon', code: 'RAIN15' }); await checkout('a code that the owner has just turned on'); await put({ do: 'coupon', code: 'NEW20' }); await checkout('a code that the owner has just made');

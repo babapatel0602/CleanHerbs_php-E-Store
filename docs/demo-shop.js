@@ -2,7 +2,7 @@
 // They show the same pages as the .php files with the same names. An order goes into the same made-up data
 // as the admin demo, so the "shop owner" sees it arrive. Nothing is sent anywhere.
 // tools/make-admin-demo.mjs compares these pages with the real ones, and stops if they differ.
-import { RETURN_REASONS, STATUSES, date, e, lines as breaks, money, moveStock, openStore, returnPacks } from './admin/demo.js';
+import { RETURN_REASONS, STATUSES, date, deliveryTo, deliveryWords, e, isLate, lines as breaks, money, moveStock, onTheWay, openStore, pinStates, returnPacks } from './admin/demo.js';
 
 const STATES = ['Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Ladakh', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Lakshadweep'];
 const FIELDS = { name: 100, email: 190, phone: 15, address: 255, city: 80, state: 80, pincode: 6, note: 300, payment: 10 };
@@ -18,7 +18,8 @@ function totals(cart) {
 <dl class="totals"><div><dt>Items</dt><dd>${money(cart.subtotal)}</dd></div>${cart.discount > 0 ? `<div><dt>Discount</dt><dd>${money(-cart.discount)}</dd></div>` : ''}<div><dt>Delivery</dt><dd>${cart.delivery > 0 ? money(cart.delivery) : 'Free'}</dd></div><div class="grand"><dt>Total</dt><dd>${money(cart.total)}</dd></div></dl>`;
 }
 
-export function checkoutPage(state, cart, form, errors = {}) {
+export function checkoutPage(state, cart, form, errors = {}, now = Date.now()) {
+  const near = deliveryTo(form.pincode ?? '', now);
   const input = (name, label, more) => { const bad = errors[name]; return `<label>${label}<input name="${name}" value="${e(form[name])}" ${more}${bad ? ` aria-invalid="true" aria-describedby="e-${name}"` : ''}>${bad ? `<span class="error" id="e-${name}">${e(bad)}</span>` : ''}</label>`; };
   const product = (slug) => state.products.find((p) => p.slug === slug);
   return `<section class="plain"><h1>Checkout</h1>${Object.keys(errors).length ? `<p class="error" role="alert" style="color:var(--bad);margin-bottom:1.5rem">Please fix the fields marked in red.</p>` : ''}
@@ -26,6 +27,7 @@ export function checkoutPage(state, cart, form, errors = {}) {
 <div class="two">${input('email', 'Email', 'type="email" autocomplete="email" maxlength="190" required')}${input('phone', 'Mobile number', 'type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="15" required')}</div>
 <h2>Delivery address</h2>${input('address', 'House number, street and area', 'autocomplete="street-address" maxlength="255" required')}
 <div class="two">${input('city', 'City or town', 'autocomplete="address-level2" maxlength="80" required')}${input('pincode', 'PIN code', 'inputmode="numeric" autocomplete="postal-code" maxlength="6" required')}</div>
+<p class="pin-answer" data-pin-note aria-live="polite">${typeof near === 'string' ? '' : e(deliveryWords(near))}</p>
 <label>State<select name="state" autocomplete="address-level1"${errors.state ? ' aria-invalid="true"' : ''}><option value="">Choose</option>${STATES.map((name) => `<option${name === form.state ? ' selected' : ''}>${name}</option>`).join('')}</select>${errors.state ? `<span class="error">${e(errors.state)}</span>` : ''}</label>
 ${input('note', 'Note for delivery (optional)', 'maxlength="300"')}
 <h2>Payment</h2>
@@ -48,6 +50,7 @@ export function orderPage(state, order, isNew, now = Date.now()) {
   const back = state.returns.find((r) => r.order === order.id), steps = STATUSES.slice(0, 4), at = steps.indexOf(order.status);
   return `<section class="plain"><h1>${isNew ? 'Thank you, ' + e(order.name.split(' ')[0]) : 'Order ' + order.number}</h1>
 <p>Order <b>${order.number}</b>, placed on ${date('j F Y', order.at)}.${isNew ? ' Keep this number to track it.' : ''}</p>
+${onTheWay(order) ? `<p>${isLate(order, now) ? 'Sorry, this is taking longer than we promised. It was expected by' : 'Expected by'} <b>${date('l j F', order.expected)}</b>.</p>` : ''}
 ${order.status === 'Cancelled' ? '<p style="margin:2rem 0"><b>This order was cancelled.</b></p>' : `<ol class="steps">${steps.map((step, i) => `<li class="${i <= at ? 'done' : ''}"${i === at ? ' aria-current="step"' : ''}>${step}</li>`).join('')}</ol>`}
 <div class="split"><div><ul class="lines">${order.items.map((i) => { const p = state.products.find((x) => x.id === i.product); return `<li${p ? ` style="${colours(p)}"` : ''}><img src="${picture(p)}" alt="" width="96" height="96"><div><span class="line-name">${e(i.name)}</span><span class="soft">${i.grams} g, ${packs(i.quantity)}</span>${order.status === 'Delivered' && p?.slug ? `<br><a href="herb-${e(p.slug)}.html#reviews">Write a review</a>` : ''}</div><span class="line-price">${money(i.price * i.quantity)}</span></li>`; }).join('')}</ul>
 ${back ? returnBox(order, back) : ''}${order.bill || order.status === 'Cancelled' ? `<div class="order-tools no-print"><form method="post" action="api/cart.php" data-cart><input type="hidden" name="do" value="again"><input type="hidden" name="number" value="${order.number}"><button class="button">Order again</button></form>${order.bill ? `<a class="button outline" href="bill.html?number=${order.number}">See the GST bill</a>` : ''}${canReturn(state, order, now) ? `<a class="button outline" href="return.html?number=${order.number}">Return something</a>` : ''}</div><p class="soft no-print">Ordering again uses today’s prices.</p>` : '<p class="soft no-print order-tools">Your GST bill will be ready when the order is packed.</p>'}</div>
@@ -123,7 +126,7 @@ export function trackPage(form = {}, error = '') {
 }
 
 /* ---------- The rules, the same as in checkout.php ---------- */
-export function readForm(data) {
+export function readForm(data, now = Date.now()) {
   const form = Object.fromEntries(Object.entries(FIELDS).map(([field, max]) => [field, String(data.get(field) ?? '').trim().slice(0, max)])), errors = {};
   form.phone = form.phone.replace(/\D/g, '').slice(-10);
   if (!form.name) errors.name = 'Enter your name.';
@@ -132,7 +135,7 @@ export function readForm(data) {
   if ([...form.address].length < 8) errors.address = 'Enter the house number, street and area.';
   if (!form.city) errors.city = 'Enter your city or town.';
   if (!STATES.includes(form.state)) errors.state = 'Choose your state.';
-  if (!/^[1-9]\d{5}$/.test(form.pincode)) errors.pincode = 'Enter a 6-digit PIN code.';
+  const delivery = deliveryTo(form.pincode, now); if (typeof delivery === 'string') errors.pincode = delivery;
   if (!['cod', 'demo'].includes(form.payment)) errors.payment = 'Choose how to pay.';
   return { form, errors };
 }
@@ -140,7 +143,7 @@ export function readForm(data) {
 export function placeOrder(state, cart, form, at, number) {
   while (!number || state.orders.some((o) => o.number === number)) number = 'CH' + (1000000 + Math.floor(Math.random() * 9000000));
   const items = cart.items.map((i) => ({ product: state.products.find((p) => p.slug === i.slug).id, name: i.name, grams: i.grams, price: i.price, quantity: i.quantity }));
-  const order = { id: Math.max(0, ...state.orders.map((o) => o.id)) + 1, number, ...form, items, subtotal: cart.subtotal, discount: cart.discount, delivery: cart.delivery, total: cart.total, coupon: cart.coupon, status: 'Placed', at };
+  const order = { id: Math.max(0, ...state.orders.map((o) => o.id)) + 1, number, ...form, items, subtotal: cart.subtotal, discount: cart.discount, delivery: cart.delivery, total: cart.total, coupon: cart.coupon, status: 'Placed', at, expected: deliveryTo(form.pincode, at).to };
   state.orders.push(order); moveStock(state, order, -1);
   return order;
 }
@@ -158,7 +161,8 @@ async function begin() {
   const say = (text, kind = 'ok') => { const note = Object.assign(document.createElement('p'), { className: 'toast ' + kind, textContent: text }); document.querySelector('.toasts').append(note); setTimeout(() => note.remove(), 4600); };
   const strip = (text, action) => `<div class="demo-strip"><p>${text}</p>${action}</div>`, title = (text) => { document.title = text + ' | Clean Herbs'; };
   let draft; try { draft = JSON.parse(sessionStorage.getItem('checkout')); } catch {}
-  draft ??= { payment: 'cod' };
+  const pin = (() => { try { return JSON.parse(localStorage.getItem('cleanherbs-pin')) ?? ''; } catch { return ''; } })(); // the code they checked on a product page
+  draft ??= { payment: 'cod', pincode: pin, state: pinStates(pin).length === 1 ? pinStates(pin)[0] : '' };
 
   const views = {
     checkout(errors) {

@@ -243,6 +243,7 @@ test('every recipe opens, uses real herbs and can fill the cart', async () => {
 
 test('the browser is told to run only the shop’s own scripts', async () => {
   const response = await fetch(new URL('product.php?herb=rose', BASE)), rule = response.headers.get('content-security-policy');
+  await response.text(); // Node stops with an error if a long page is never read
   assert.match(rule, /script-src 'self' 'nonce-\w{32}';/);
   assert.ok(!/script-src[^;]*unsafe/.test(rule) && !response.headers.get('x-powered-by'));
   const { text } = await admin.open('admin/index.php');
@@ -325,6 +326,27 @@ test('order again fills the cart, and says what is missing', async () => {
   const part = await other.cart({ do: 'again', number });
   assert.match(part.error, /Safed musli 100 g is sold out/); assert.deepEqual([part.count, part.added.length], [2, 1]);
   await admin.send('admin/product.php?id=' + edit, { ...fields, need: 'daily', active: 'on' });
+});
+
+test('a PIN code gives the right state and working days', async () => {
+  const visitor = new Visitor(), ask = async (pin) => (await visitor.send('api/pincode.php', { pin, herb: 'hibiscus' }, { accept: 'application/json' })).json();
+  const now = new Date(Date.now() + 198e5), iso = (day) => day.toISOString().slice(0, 10), off = (day) => day.getUTCDay() === 0 || ['01-26', '08-15', '10-02'].includes(iso(day).slice(5)); // Indian time
+  const after = (count) => { const day = new Date(iso(now)); if (now.getUTCHours() >= 14 || off(day)) count++; while (count) { day.setUTCDate(day.getUTCDate() + 1); if (!off(day)) count--; } return iso(day); };
+  for (const [pin, state, least, most] of [['411045', 'Maharashtra', 1, 2], ['400001', 'Maharashtra', 2, 3], ['403001', 'Goa', 3, 4], ['452001', 'Madhya Pradesh', 3, 4], ['682001', 'Kerala', 4, 6], ['682555', 'Lakshadweep', 6, 9], ['110001', 'Delhi', 4, 6], ['194101', 'Ladakh', 6, 9], ['737101', 'Sikkim', 6, 9], ['800001', 'Bihar', 4, 6], ['248001', '', 4, 6]]) {
+    const answer = await ask(pin);
+    assert.deepEqual([answer.state, answer.from, answer.to], [state, after(least), after(most)], pin);
+  }
+  assert.match((await ask('248001')).text, /Uttar Pradesh or Uttarakhand/);
+  for (const [pin, words] of [['4110', '6-digit'], ['011001', '6-digit'], ['990001', 'army'], ['290001', 'do not know']]) assert.ok((await ask(pin)).error.includes(words), pin);
+  await ask('682001');
+  assert.ok((await visitor.open('product.php?herb=neem')).text.includes('Arrives in Kerala between')); // remembered
+  const [size] = await visitor.sizes('neem'); await visitor.cart({ do: 'add', size: size.id });
+  assert.match((await visitor.open('checkout.php')).text, /name="pincode" value="682001"[\s\S]*<option selected>Kerala/);
+  assert.ok((await visitor.order({ pincode: '290001' })).text.includes('We do not know this PIN code.'));
+  const { to } = await visitor.order({ pincode: '682001', state: 'Kerala', city: 'Kochi' }), number = to.match(/CH\d{7}/)[0], due = new Date(after(6)), day = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(due);
+  assert.ok((await visitor.open(to)).text.includes(`Expected by <b>${day}</b>`), day);
+  const id = (await admin.open('admin/orders.php?q=' + number)).text.match(/order\.php\?id=(\d+)/)[1], owner = (await admin.open('admin/order.php?id=' + id)).text;
+  assert.ok(owner.includes(`Promised by ${day.split(' ').slice(1).join(' ')} ${due.getUTCFullYear()}`) && !owner.includes('>Late<'));
 });
 
 test('returns follow the rules, and the refund is what was really paid', async () => {

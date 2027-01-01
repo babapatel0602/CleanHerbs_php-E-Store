@@ -89,12 +89,14 @@
     return { ...cart(error), added };
   }
 
+  const delivery = async (pin) => { const { deliveryTo, deliveryWords } = await import('./admin/demo.js'), found = deliveryTo(pin, Date.now()); return typeof found === 'string' ? { error: found } : { text: deliveryWords(found), state: found.states.length === 1 ? found.states[0] : '' }; };
   const realFetch = window.fetch;
   window.fetch = async (url, options = {}) => {
     const { pathname, searchParams } = new URL(url, location.href);
     const reply = (data) => new Response(JSON.stringify(data));
     if (pathname.endsWith('api/cart.php')) return reply(options.body ? change(options.body) : cart());
     if (pathname.endsWith('api/wishlist.php')) { const list = load('wishes', []), id = options.body.get('product'), saved = list.includes(id); save('wishes', saved ? list.filter((x) => x !== id) : [...list, id]); return reply({ saved: !saved }); }
+    if (pathname.endsWith('api/pincode.php')) { const pin = String(options.body.get('pin')).replace(/\D/g, ''), answer = await delivery(pin); if (!answer.error) save('pin', pin); return reply(answer); }
     if (pathname.endsWith('api/search.php')) {
       const q = searchParams.get('q').toLowerCase();
       return reply({ results: Object.entries(shop.herbs).filter(([, h]) => !h.hidden && (h.name + h.hindi + h.text).toLowerCase().includes(q)).slice(0, 6).map(([slug, h]) => ({ name: h.name, hindi: h.hindi, price: h.price, image: h.image, url: `herb-${slug}.html`, field: 'none' })) });
@@ -132,6 +134,8 @@
 
   addEventListener('DOMContentLoaded', () => {
     if (changed.size) showChanges();
+    const near = document.querySelector('[data-pin]'), pin = load('pin', ''); // the PIN code they checked before
+    if (near && pin) { near.elements.pin.value = pin; delivery(pin).then(({ text }) => { if (text) near.querySelector('.pin-answer').textContent = text; }); }
     const count = cart().count, badge = document.querySelector('[data-count]');
     badge.textContent = count; badge.hidden = count === 0;
     const wish = document.querySelector('[data-wish]');

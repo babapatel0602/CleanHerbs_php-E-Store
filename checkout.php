@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/includes/functions.php';
+require __DIR__ . '/includes/delivery.php';
 $cart = cart();
 if (!$cart['items']) { flash('Your cart is empty.', 'bad'); go('cart.php'); }
 $last = user() ? run('SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 1', [user()['id']])->fetch() : null;
@@ -9,6 +10,10 @@ foreach ($fields as $field => $max) $form[$field] = $last && $field !== 'note' &
 $form['name'] = $form['name'] ?: (user()['name'] ?? '');
 $form['email'] = user()['email'] ?? $form['email'];
 $form['payment'] = 'cod';
+if ($form['pincode'] === '' && isset($_SESSION['pin'])) { // the code they checked on a product page
+    $form['pincode'] = $_SESSION['pin'];
+    if ($form['state'] === '' && count(pin_states($form['pincode'])) === 1) $form['state'] = pin_states($form['pincode'])[0];
+}
 $errors = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -21,7 +26,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (mb_strlen($form['address']) < 8) $errors['address'] = 'Enter the house number, street and area.';
     if ($form['city'] === '') $errors['city'] = 'Enter your city or town.';
     if (!in_array($form['state'], STATES, true)) $errors['state'] = 'Choose your state.';
-    if (!preg_match('/^[1-9]\d{5}$/', $form['pincode'])) $errors['pincode'] = 'Enter a 6-digit PIN code.';
+    $delivery = delivery_to($form['pincode'], time());
+    if (is_string($delivery)) $errors['pincode'] = $delivery;
     if (!in_array($form['payment'], ['cod', 'demo'], true)) $errors['payment'] = 'Choose how to pay.';
 
     if (!$errors && too_many('order', 10, 60)) $errors['all'] = 'Too many orders from here. Please try again in an hour.';
@@ -38,8 +44,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (($stock[$item['size_id']] ?? 0) < $item['quantity']) throw new DomainException($item['name'] . ' just sold out in that quantity. Please check your cart.');
             }
             do { $number = 'CH' . random_int(1000000, 9999999); } while (run('SELECT 1 FROM orders WHERE number = ?', [$number])->fetch());
-            run('INSERT INTO orders (number, user_id, name, email, phone, address, city, state, pincode, note, payment, subtotal, discount, delivery, total, coupon) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-                [$number, user()['id'] ?? null, $form['name'], $form['email'], $form['phone'], $form['address'], $form['city'], $form['state'], $form['pincode'], $form['note'], $form['payment'], $cart['subtotal'], $cart['discount'], $cart['delivery'], $cart['total'], $cart['coupon']]);
+            run('INSERT INTO orders (number, user_id, name, email, phone, address, city, state, pincode, note, payment, subtotal, discount, delivery, total, coupon, expected_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                [$number, user()['id'] ?? null, $form['name'], $form['email'], $form['phone'], $form['address'], $form['city'], $form['state'], $form['pincode'], $form['note'], $form['payment'], $cart['subtotal'], $cart['discount'], $cart['delivery'], $cart['total'], $cart['coupon'], date('Y-m-d', $delivery['to'])]);
             $order_id = (int) $pdo->lastInsertId();
             foreach ($cart['items'] as $item) {
                 run('INSERT INTO order_items (order_id, product_id, size_id, name, grams, price, quantity) VALUES (?,?,?,?,?,?,?)', [$order_id, $item['id'], $item['size_id'], $item['name'], $item['grams'], $item['price'], $item['quantity']]);
@@ -81,6 +87,7 @@ $input = function (string $name, string $label, string $more = '') use ($form, $
       <h2>Delivery address</h2>
       <?php $input('address', 'House number, street and area', 'autocomplete="street-address" maxlength="255" required') ?>
       <div class="two"><?php $input('city', 'City or town', 'autocomplete="address-level2" maxlength="80" required'); $input('pincode', 'PIN code', 'inputmode="numeric" autocomplete="postal-code" maxlength="6" required') ?></div>
+      <?php $arrival = delivery_to($form['pincode'], time()) ?><p class="pin-answer" data-pin-note aria-live="polite"><?= is_array($arrival) ? e(delivery_words($arrival)) : '' ?></p>
       <label>State<select name="state" autocomplete="address-level1"<?= isset($errors['state']) ? ' aria-invalid="true"' : '' ?>><option value="">Choose</option><?php foreach (STATES as $state): ?><option<?= $state === $form['state'] ? ' selected' : '' ?>><?= $state ?></option><?php endforeach ?></select><?php if (isset($errors['state'])): ?><span class="error"><?= e($errors['state']) ?></span><?php endif ?></label>
       <?php $input('note', 'Note for delivery (optional)', 'maxlength="300"') ?>
       <h2>Payment</h2>
