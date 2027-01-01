@@ -4,7 +4,7 @@
   const shop = JSON.parse(document.getElementById('shop-data').textContent);
   const load = (key, empty) => { try { return JSON.parse(localStorage.getItem('cleanherbs-' + key)) ?? empty; } catch { return empty; } };
   const save = (key, value) => localStorage.setItem('cleanherbs-' + key, JSON.stringify(value));
-  const money = (n) => '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  const money = (n) => '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
   const coupons = { HERBS10: (sum) => sum >= 300 && sum * .1, WASHDAY: (sum) => sum >= 400 && 50 };
 
   function fileFor(url) {

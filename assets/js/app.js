@@ -138,6 +138,8 @@ if (hero) {
 /* ---------- The product picture grows from its tile into the product page ---------- */
 const slugOf = (url) => url ? url.match(/product\.php\?.*?herb=([\w-]+)/)?.[1] ?? url.match(/herb-([\w-]+)\.html/)?.[1] : null; // .html is the GitHub preview
 const tile = (slug) => slug && $(`.chip[data-slug="${CSS.escape(slug)}"] img`);
+// A browser may skip the effect, for example in a hidden tab. That is fine, so it is not reported as an error.
+for (const type of ['pageswap', 'pagereveal']) addEventListener(type, (event) => event.viewTransition?.ready.catch(() => {}));
 addEventListener('pageswap', (event) => {
   const image = event.viewTransition && tile(slugOf(event.activation?.entry?.url));
   if (!image) return;
