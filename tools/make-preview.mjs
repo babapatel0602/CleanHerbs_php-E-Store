@@ -41,7 +41,7 @@ const finder = await page('finder.php'), answers = (name) => [...finder.matchAll
 for (const a of answers('for')) for (const b of answers('how')) for (const c of answers('time')) pages.push(`finder.php?for=${a}&how=${b}&time=${c}`);
 
 const data = `<script type="application/json" id="shop-data">${JSON.stringify(shop).replaceAll('<', '\\u003c')}</script><script src="preview.js?v=${Date.now()}"></script>`;
-const SAFE = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'";
+const SAFE = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'";
 const PUBLIC = 'https://babapatel0602.github.io/CleanHerbs_php-E-Store/';
 const convert = (html) => html
   .replace('<link rel="canonical"', `<meta name="robots" content="noindex">\n<meta http-equiv="Content-Security-Policy" content="${SAFE}">\n<link rel="canonical"`) // a demo shop should not turn up in Google

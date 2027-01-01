@@ -45,7 +45,7 @@ function send_safety_headers(): void
     $ga = $config['ga4_id'] !== '';
     header_remove('X-Powered-By');
     header("Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-" . nonce() . "'" . ($ga ? ' https://www.googletagmanager.com' : '')
-        . "; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:" . ($ga ? ' https://*.google-analytics.com https://*.googletagmanager.com' : '')
+        . "; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:" . ($ga ? ' https://*.google-analytics.com https://*.googletagmanager.com' : '')
         . "; connect-src 'self'" . ($ga ? ' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com' : '')
         . "; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'");
     header('X-Content-Type-Options: nosniff');

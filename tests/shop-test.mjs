@@ -187,6 +187,17 @@ test('Google gets the right facts, and private pages stay out of search', async 
   for (const page of ['login.php', 'cart.php', 'product.php?herb=zzz']) assert.match((await stranger.open(page)).text, /content="noindex"/, page);
 });
 
+test('the fonts are stored here, and no page asks another company for anything', async () => {
+  const css = (await stranger.open('assets/css/fonts.css')).text, files = [...css.matchAll(/url\('\.\.\/(fonts\/[\w-]+\.woff2)'\)/g)].map((m) => 'assets/' + m[1]);
+  assert.equal(files.length, 8);
+  for (const file of files) { const r = await fetch(BASE + file); assert.equal(r.status, 200, file); assert.equal(Buffer.from(await r.arrayBuffer()).subarray(0, 4).toString(), 'wOF2', file); }
+  for (const page of ['index.php', 'recipe.php?make=golden-milk', 'login.php']) {
+    const html = (await stranger.open(page)).text;
+    for (const [, file] of html.matchAll(/rel="preload" href="([^"]+)"/g)) assert.ok(files.includes(file), file);
+    for (const [tag] of html.matchAll(/<(?:link rel="(?:stylesheet|preload|preconnect)"|script|img)[^>]*>/g)) assert.ok(!/(?:href|src)="https?:/.test(tag), tag);
+  }
+});
+
 test('the 3D mixing scene has everything it needs, and the steps are still normal text', async () => {
   const read = (html) => { const at = html.match(/data-mix="([^"]+)" data-kind="(\w+)" data-scenes="([^"]+)"/); return { file: at[1], kind: at[2], scenes: JSON.parse(at[3].replaceAll('&quot;', '"')), steps: [...html.match(/class="mix-steps"[\s\S]*?<\/[ou]l>/)[0].matchAll(/<li>/g)].length }; };
   const code = (await stranger.open('assets/js/mix.js')).text;

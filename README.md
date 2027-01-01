@@ -71,10 +71,10 @@ If your database has a password, copy `includes/config.local.example.php` to `in
 
 ## Test it
 
-With a freshly imported database, run `node tests/shop-test.mjs http://localhost/cleanherbs/`. The 28 tests use the shop like real visitors: ordering, cancelling, two people racing for the last pack, forged forms, fake pictures, broken links, and the title and description of every page. Use a fresh database each time, because the tests reach the hourly limits.
+With a freshly imported database, run `node tests/shop-test.mjs http://localhost/cleanherbs/`. The 29 tests use the shop like real visitors: ordering, cancelling, two people racing for the last pack, forged forms, fake pictures, broken links, and the title and description of every page. Use a fresh database each time, because the tests reach the hourly limits.
 
 ## How it is made
 
-Plain PHP 8.1 or newer with PDO, MySQL, and hand-written CSS and JavaScript. There is no framework and nothing to build. The 3D glass is one small file, `assets/js/mix.js`, with no 3D library. It loads only after you start to scroll, pauses when it is off screen, and turns into a normal list of steps on devices that cannot show it. `tools/make-preview.mjs` makes the GitHub preview from the running shop.
+Plain PHP 8.1 or newer with PDO, MySQL, and hand-written CSS and JavaScript. There is no framework and nothing to build. The fonts, [Mukta](https://fonts.google.com/specimen/Mukta) and [Rozha One](https://fonts.google.com/specimen/Rozha+One), are stored in `assets/fonts` under the SIL Open Font License, so no page waits for another company. The 3D glass is one small file, `assets/js/mix.js`, with no 3D library. It loads only after you start to scroll, pauses when it is off screen, and turns into a normal list of steps on devices that cannot show it. `tools/make-preview.mjs` makes the GitHub preview from the running shop.
 
 The first version was made in November 2025. It was rebuilt in January 2027 with AI coding tools.
