@@ -66,6 +66,7 @@ $input = function (string $name, string $label, string $more = '') use ($form, $
     echo '<label>' . $label . '<input name="' . $name . '" value="' . e($form[$name]) . '" ' . $more . ($bad ? ' aria-invalid="true" aria-describedby="e-' . $name . '"' : '') . '>' . ($bad ? '<span class="error" id="e-' . $name . '">' . e($bad) . '</span>' : '') . '</label>';
 };
 ?>
+<?= track('begin_checkout', $cart['total'], array_map(fn($item) => ga_item($item, $item['quantity']), $cart['items'])) ?>
 <section class="plain">
   <h1>Checkout</h1>
   <?php if ($errors): ?><p class="error" role="alert" style="color:var(--bad);margin-bottom:1.5rem"><?= e($errors['all'] ?? 'Please fix the fields marked in red.') ?></p><?php endif ?>

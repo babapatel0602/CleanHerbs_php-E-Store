@@ -16,6 +16,8 @@ $list = products($where, $values, $sorts[$sort][1]);
 $heading = $q !== '' ? 'Results for “' . $q . '”' : ($need ? NEEDS[$need] : 'All herbs');
 $title = $heading;
 $page = 'shop';
+$address = 'shop.php' . ($need ? '?need=' . $need : '');
+$about = ($need ? NEEDS[$need] . ': ' : 'All herbs: ') . implode(', ', array_column($list, 'name')) . '.';
 require __DIR__ . '/includes/header.php';
 $link = fn(array $change) => 'shop.php?' . http_build_query(array_filter(array_merge(['need' => $need, 'q' => $q, 'sort' => $sort === 'popular' ? '' : $sort], $change)));
 ?>

@@ -4,6 +4,15 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.documentElement.classList.add('js');
 
+/* ---------- Google Analytics, only if the shop has an ID ---------- */
+const track = (name, data) => window.gtag?.('event', name, data);
+for (const note of $$('[data-track]')) {
+  const data = JSON.parse(note.textContent), key = 'sent-' + data.transaction_id;
+  if (data.transaction_id && localStorage.getItem(key)) continue; // reloading the page must not count the sale twice
+  if (data.transaction_id) localStorage.setItem(key, 1);
+  track(note.dataset.track, data);
+}
+
 /* ---------- Messages ---------- */
 function toast(text, bad = false) {
   const note = document.createElement('p');
@@ -67,6 +76,7 @@ document.addEventListener('submit', async (event) => {
     if (data.drawer) showCart(data);
     if (data.error) toast(data.error, true);
     else if (['add', 'bundle'].includes(body.get('do'))) {
+      if (data.added?.length) track('add_to_cart', { currency: 'INR', value: data.added.reduce((sum, item) => sum + item.price * item.quantity, 0), items: data.added });
       dust(button);
       setTimeout(() => { if (!$('#cart').open) $('#cart').showModal(); }, calm ? 0 : 520);
     }

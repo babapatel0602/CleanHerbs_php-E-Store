@@ -169,6 +169,19 @@ test('guessing passwords is blocked after six tries', async () => {
   assert.match((await thief.send('login.php', { email: buyerId, password: buyerPassword })).text, /wait 15 minutes/);
 });
 
+test('Google gets the right facts, and private pages stay out of search', async () => {
+  const { text } = await stranger.open('product.php?herb=amla');
+  const [product, path] = JSON.parse(text.match(/ld\+json">(.*?)<\/script>/s)[1])['@graph'];
+  assert.equal(product.name, 'Amla powder');
+  assert.deepEqual(product.offers.map((o) => o.price), ['199.00', '439.00', '799.00']);
+  assert.equal(path.itemListElement.length, 3);
+  assert.ok(!('aggregateRating' in product), 'no reviews, so no stars');
+  assert.ok(text.includes(`rel="canonical" href="${new URL('product.php?herb=amla', BASE)}"`));
+  const map = (await stranger.open('sitemap.php')).text;
+  assert.ok(map.match(/product\.php/g).length >= 12 && !map.includes('checkout'));
+  for (const page of ['login.php', 'cart.php', 'product.php?herb=zzz']) assert.match((await stranger.open(page)).text, /content="noindex"/, page);
+});
+
 let failed = 0;
 for (const [name, run] of tests) {
   try { await run(); console.log('PASS ', name); } catch (error) { failed++; console.log('FAIL ', name, '\n     ', String(error.message).split('\n').slice(0, 6).join('\n      ')); }

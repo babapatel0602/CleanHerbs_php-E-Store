@@ -23,6 +23,7 @@ $at = array_search($order['status'], $steps, true);
 $title = 'Order ' . $number;
 require __DIR__ . '/includes/header.php';
 ?>
+<?= isset($_GET['new']) ? track('purchase', (float) $order['total'], array_map(fn($item) => ga_item($item, (int) $item['quantity']), $items), ['transaction_id' => $number, 'shipping' => (float) $order['delivery'], 'coupon' => $order['coupon'] ?? '']) : '' ?>
 <section class="plain">
   <h1><?= isset($_GET['new']) ? 'Thank you, ' . e(strtok($order['name'], ' ')) : 'Order ' . e($number) ?></h1>
   <p>Order <b><?= e($number) ?></b>, placed on <?= date('j F Y', strtotime($order['created_at'])) ?>.<?= isset($_GET['new']) ? ' Keep this number to track it.' : '' ?></p>

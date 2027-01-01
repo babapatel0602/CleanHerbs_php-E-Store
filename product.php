@@ -30,8 +30,21 @@ $title = $p['name'] . ' powder';
 $about = $p['short_text'];
 $page = 'product';
 $vars = colours($p);
+$address = 'product.php?herb=' . $p['slug'];
+$picture = product_image($p);
+$schema = ['@context' => 'https://schema.org', '@graph' => [
+    array_filter(['@type' => 'Product', 'name' => $p['name'] . ' powder', 'description' => $p['description'], 'image' => site_url($picture), 'brand' => ['@type' => 'Brand', 'name' => 'Clean Herbs'],
+        'offers' => array_map(fn($size) => ['@type' => 'Offer', 'name' => size_label($size['grams']), 'price' => $size['price'], 'priceCurrency' => 'INR', 'url' => site_url($address),
+            'availability' => 'https://schema.org/' . ($size['stock'] > 0 ? 'InStock' : 'OutOfStock')], $sizes),
+        'aggregateRating' => $p['review_count'] ? ['@type' => 'AggregateRating', 'ratingValue' => round($p['rating'], 1), 'reviewCount' => (int) $p['review_count']] : null]),
+    ['@type' => 'BreadcrumbList', 'itemListElement' => [
+        ['@type' => 'ListItem', 'position' => 1, 'name' => 'All herbs', 'item' => site_url('shop.php')],
+        ['@type' => 'ListItem', 'position' => 2, 'name' => NEEDS[$p['need']], 'item' => site_url('shop.php?need=' . $p['need'])],
+        ['@type' => 'ListItem', 'position' => 3, 'name' => $p['name']]]],
+]];
 require __DIR__ . '/includes/header.php';
 ?>
+<?= $chosen ? track('view_item', (float) $chosen['price'], [ga_item($p + $chosen)]) : '' ?>
 <article class="pd">
   <div class="pd-image"><img src="<?= e(product_image($p)) ?>" alt="Pouch of <?= e($p['name']) ?> powder with the herb beside it" width="1024" height="1024" fetchpriority="high"></div>
   <div class="pd-info">

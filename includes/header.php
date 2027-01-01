@@ -1,8 +1,12 @@
 <?php
-// Uses: $title, optional $about (search description), $page (css class), $vars (colours), $token_only
+// Uses: $title, and if wanted $about (search description), $page (css class), $vars (colours),
+// $address (the main address of this page), $picture (for shared links) and $schema (facts for Google)
 $flashes = take_flashes();
 $cart_count = cart_count();
 $here = basename($_SERVER['PHP_SELF'], '.php');
+$private = in_array($here, ['cart', 'checkout', 'order', 'account', 'login', 'register', 'track', 'wishlist', '404'], true);
+$address ??= $here === 'index' ? '' : $here . '.php';
+$about ??= 'Single-herb Ayurvedic powders for hair, skin and daily wellness.';
 $need_now = $here === 'shop' ? asked('need') : '';
 ?>
 <!DOCTYPE html>
@@ -11,9 +15,17 @@ $need_now = $here === 'shop' ? asked('need') : '';
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($title) ?> | Clean Herbs</title>
-<meta name="description" content="<?= e($about ?? 'Single-herb Ayurvedic powders for hair, skin and daily wellness.') ?>">
+<meta name="description" content="<?= e($about) ?>">
 <meta name="csrf" content="<?= csrf_token() ?>">
 <meta name="theme-color" content="#1B2415">
+<?php if ($private || http_response_code() === 404): ?><meta name="robots" content="noindex">
+<?php else: ?><link rel="canonical" href="<?= e(site_url($address)) ?>">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Clean Herbs"><meta property="og:title" content="<?= e($title) ?>"><meta property="og:description" content="<?= e($about) ?>">
+<meta property="og:url" content="<?= e(site_url($address)) ?>"><meta property="og:image" content="<?= e(site_url($picture ?? 'assets/img/powders.webp')) ?>"><meta name="twitter:card" content="summary_large_image">
+<?php endif; if (!empty($schema)): ?><script type="application/ld+json"><?= json_in_page($schema) ?></script>
+<?php endif; if (preg_match('/^G-[A-Z0-9]+$/', $config['ga4_id'])): ?><script async src="https://www.googletagmanager.com/gtag/js?id=<?= $config['ga4_id'] ?>"></script>
+<script>window.dataLayer = window.dataLayer || []; function gtag() { dataLayer.push(arguments); } gtag('js', new Date()); gtag('config', '<?= $config['ga4_id'] ?>');</script>
+<?php endif ?>
 <link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

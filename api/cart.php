@@ -3,6 +3,7 @@
 require __DIR__ . '/../includes/functions.php';
 
 $error = null;
+$added = [];
 $said = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
@@ -11,6 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         case 'add':
             $error = cart_add($size, (int) posted('quantity') ?: 1);
             $said = 'Added to your cart.';
+            if (!$error) $added[$size] = (int) posted('quantity') ?: 1;
             break;
         case 'set':
             $quantity = min(20, (int) posted('quantity'));
@@ -25,6 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $marks = implode(',', array_fill(0, count($set['herbs']), '?'));
             $ids = run("SELECT s.id FROM product_sizes s JOIN products p ON p.id = s.product_id WHERE s.grams = 100 AND p.slug IN ($marks)", $set['herbs'])->fetchAll(PDO::FETCH_COLUMN);
             foreach ($ids as $id) $error = cart_add((int) $id, 1) ?? $error;
+            $added = array_fill_keys($ids, 1);
             $said = $set['name'] . ' added to your cart.';
             break;
         case 'coupon':
@@ -41,7 +44,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $cart = cart();
 if (wants_json()) {
     $notes = take_flashes();
-    send_json(['error' => $error ?? ($notes[0]['text'] ?? null), 'said' => $said, 'count' => $cart['count'], 'total' => money($cart['total']), 'drawer' => part('cart-drawer', ['cart' => $cart])]);
+    send_json(['error' => $error ?? ($notes[0]['text'] ?? null), 'said' => $said, 'count' => $cart['count'],
+        'added' => array_values(array_map(fn($item) => ga_item($item, $added[$item['size_id']]), array_filter($cart['items'], fn($item) => isset($added[$item['size_id']])))),
+         'total' => money($cart['total']), 'drawer' => part('cart-drawer', ['cart' => $cart])]);
 }
 if ($error) flash($error, 'bad');
 go('../cart.php');

@@ -9,5 +9,6 @@ return array_merge([
     'db_pass' => '',       // XAMPP default
     'free_delivery_from' => 499,
     'delivery_fee' => 49,
+    'ga4_id' => '',        // your Google Analytics 4 ID, like G-ABC123. Empty means no tracking
     'show_errors' => false,
 ], is_file(__DIR__ . '/config.local.php') ? require __DIR__ . '/config.local.php' : []);

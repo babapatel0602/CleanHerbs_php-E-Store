@@ -293,6 +293,35 @@ function cart_add(int $size_id, int $quantity): ?string
     return $new === $now ? 'You already have the most we can send of ' . $row['name'] . '.' : null;
 }
 
+/* ---------- Search engines and analytics ---------- */
+
+/** The full address of a page, for search engines and shared links. */
+function site_url(string $path = ''): string
+{
+    $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    $folder = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
+    return ($https ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $folder . '/' . $path;
+}
+
+function json_in_page(array $data): string
+{
+    return json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
+}
+
+/** One product line in the shape Google Analytics expects. */
+function ga_item(array $item, int $quantity = 1): array
+{
+    return ['item_id' => $item['slug'] ?? '', 'item_name' => $item['name'], 'item_variant' => size_label($item['grams']), 'price' => (float) $item['price'], 'quantity' => $quantity];
+}
+
+/** Leaves a sales event in the page for app.js to send. Does nothing until a GA4 ID is set. */
+function track(string $event, float $value, array $items, array $more = []): string
+{
+    global $config;
+    if ($config['ga4_id'] === '') return '';
+    return '<script type="application/json" data-track="' . e($event) . '">' . json_in_page(['currency' => 'INR', 'value' => $value, 'items' => $items] + $more) . '</script>';
+}
+
 function part(string $file, array $with = []): string
 {
     extract($with);
